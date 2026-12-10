@@ -741,7 +741,7 @@ async function generarComparativaCostosPNG() {
     ctx.fillStyle = "#1b5591";
     ctx.fillRect(0, 0, canvas.width, 205);
 
-    const logoSwartz = await cargarImagenCanvas((await cargarImagen("SW dorada PNG.png"))?.data);
+    const logoSwartz = await cargarImagenCanvas((await cargarImagen("SW blanca PNG.png"))?.data);
     dibujarImagenCanvasAjustada(ctx, logoSwartz, 70, 25, 150, 150);
     ctx.fillStyle = "#ffffff";
     ctx.font = "700 48px Arial";
@@ -794,7 +794,7 @@ async function generarComparativaCostosPNG() {
         ctx.strokeStyle = esMasEconomica ? "#78be8d" : "#d9e7f5";
         ctx.lineWidth = esMasEconomica ? 5 : 2;
         ctx.stroke();
-        const colorCintillo = esMasEconomica ? "#2f9e5b" : "#c1945d";
+        const colorCintillo = esMasEconomica ? "#2f9e5b" : "#014385";
         dibujarRectanguloRedondeado(ctx, x, y, anchoTarjeta, 38, 18);
         ctx.fillStyle = colorCintillo;
         ctx.fill();
