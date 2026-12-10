@@ -741,7 +741,7 @@ async function generarComparativaCostosPNG() {
     ctx.fillStyle = "#1b5591";
     ctx.fillRect(0, 0, canvas.width, 205);
 
-    const logoSwartz = await cargarImagenCanvas((await cargarImagen("SW blanca PNG.png"))?.data);
+    const logoSwartz = await cargarImagenCanvas((await cargarImagen("SW dorada PNG.png"))?.data);
     dibujarImagenCanvasAjustada(ctx, logoSwartz, 70, 25, 150, 150);
     ctx.fillStyle = "#ffffff";
     ctx.font = "700 48px Arial";
@@ -794,7 +794,7 @@ async function generarComparativaCostosPNG() {
         ctx.strokeStyle = esMasEconomica ? "#78be8d" : "#d9e7f5";
         ctx.lineWidth = esMasEconomica ? 5 : 2;
         ctx.stroke();
-        const colorCintillo = esMasEconomica ? "#2f9e5b" : "#014385";
+        const colorCintillo = esMasEconomica ? "#2f9e5b" : "#c1945d";
         dibujarRectanguloRedondeado(ctx, x, y, anchoTarjeta, 38, 18);
         ctx.fillStyle = colorCintillo;
         ctx.fill();
@@ -826,6 +826,22 @@ async function generarComparativaCostosPNG() {
         opcionesPago.slice(0, 2).forEach((opcion, opcionIndex) => {
             ctx.fillText(opcion, x + 230, y + 196 + (opcionIndex * 20), anchoTarjeta - 254);
         });
+
+        if (esMasEconomica) {
+            const badgeX = x + 205;
+            const badgeY = y + 222;
+            const badgeWidth = anchoTarjeta - 229;
+            const badgeHeight = 24;
+
+            dibujarRectanguloRedondeado(ctx, badgeX, badgeY, badgeWidth, badgeHeight, 12);
+            ctx.fillStyle = "#d0f0da";
+            ctx.fill();
+            ctx.fillStyle = "#146c35";
+            ctx.font = "700 15px Arial";
+            ctx.textAlign = "center";
+            ctx.fillText("MÁS ECONÓMICA", badgeX + badgeWidth / 2, badgeY + 17);
+            ctx.textAlign = "left";
+        }
     });
 
     ctx.fillStyle = "#64748b";
