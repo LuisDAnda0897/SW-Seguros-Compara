@@ -759,14 +759,21 @@ async function generarComparativaCostosPNG() {
     ctx.font = "700 16px Arial";
     ctx.fillText("CLIENTE", 100, 266);
     ctx.fillText("VEHÍCULO", 550, 266);
-    ctx.fillText("PLAN", 1040, 266);
-    ctx.fillText("COBERTURA", 1250, 266);
+    ctx.fillText("AGENTE", 900, 266);
+    ctx.fillText("PLAN", 1120, 266);
+    ctx.fillText("COBERTURA", 1320, 266);
     ctx.fillStyle = "#1f2937";
     ctx.font = "700 24px Arial";
     ctx.fillText(document.getElementById("clientName").value || "-", 100, 300);
     ctx.fillText(`${document.getElementById("unitYear").value || ""} ${document.getElementById("unitName").value || ""}`.trim() || "-", 550, 300);
-    ctx.fillText(obtenerTextoPlan(), 1040, 300);
-    ctx.fillText(obtenerTextoCobertura(), 1250, 300);
+    ctx.fillText(agenteSelect.selectedOptions[0]?.textContent || "-", 900, 300, 180);
+    ctx.fillStyle = "#64748b";
+    ctx.font = "400 14px Arial";
+    ctx.fillText(extensionAgente.textContent || "Tel: -", 900, 319, 180);
+    ctx.fillStyle = "#1f2937";
+    ctx.font = "700 24px Arial";
+    ctx.fillText(obtenerTextoPlan(), 1120, 300);
+    ctx.fillText(obtenerTextoCobertura(), 1320, 300);
 
     const margen = 70;
     const separacion = 24;
