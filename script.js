@@ -742,13 +742,13 @@ async function generarComparativaCostosPNG() {
     ctx.fillRect(0, 0, canvas.width, 205);
 
     const logoSwartz = await cargarImagenCanvas((await cargarImagen("SW dorada PNG.png"))?.data);
-    dibujarImagenCanvasAjustada(ctx, logoSwartz, 70, 34, 190, 78);
+    dibujarImagenCanvasAjustada(ctx, logoSwartz, 70, 25, 150, 150);
     ctx.fillStyle = "#ffffff";
     ctx.font = "700 48px Arial";
-    ctx.fillText("Comparación de costos", 300, 92);
+    ctx.fillText("Comparación de costos", 255, 92);
     ctx.font = "400 24px Arial";
     ctx.fillStyle = "#dbeafe";
-    ctx.fillText("Cotización de seguro de auto", 304, 132);
+    ctx.fillText("Cotización de seguro de auto", 259, 132);
     ctx.font = "700 22px Arial";
     ctx.fillText(fechaCoti.textContent || "", 1310, 92);
 
@@ -794,14 +794,14 @@ async function generarComparativaCostosPNG() {
         ctx.strokeStyle = esMasEconomica ? "#78be8d" : "#d9e7f5";
         ctx.lineWidth = esMasEconomica ? 5 : 2;
         ctx.stroke();
-        const colorCintillo = esMasEconomica ? "#2f9e5b" : index % 2 === 0 ? "#1b5591" : "#c1945d";
+        const colorCintillo = esMasEconomica ? "#2f9e5b" : "#c1945d";
         dibujarRectanguloRedondeado(ctx, x, y, anchoTarjeta, 38, 18);
         ctx.fillStyle = colorCintillo;
         ctx.fill();
         ctx.fillStyle = "#ffffff";
         ctx.font = "700 20px Arial";
         ctx.fillText(aseguradora.nombre.toUpperCase(), x + 24, y + 26);
-        dibujarImagenCanvasAjustada(ctx, logos[aseguradora.nombre], x + 24, y + 58, 160, 100);
+        dibujarImagenCanvasAjustada(ctx, logos[aseguradora.nombre], x + 24, y + 80, 160, 130);
         ctx.strokeStyle = "#e5edf5";
         ctx.lineWidth = 2;
         ctx.beginPath();
