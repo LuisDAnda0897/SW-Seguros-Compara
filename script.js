@@ -83,6 +83,104 @@ function convertirPrecio(numeroTexto) {
     return Number(String(numeroTexto).replace(/[^0-9.]/g, "")) || Infinity;
 }
 
+const VALORES_UMA_DIARIA = {
+    2026: 117.31
+};
+
+function obtenerValorUmaDiaria() {
+    const anioActual = new Date().getFullYear();
+    if (VALORES_UMA_DIARIA[anioActual]) return VALORES_UMA_DIARIA[anioActual];
+    const ultimoAnio = Math.max(...Object.keys(VALORES_UMA_DIARIA).map(Number));
+    return VALORES_UMA_DIARIA[ultimoAnio];
+}
+
+function convertirCoberturaNumero(valor) {
+    const texto = String(valor || "");
+    const numero = Number(texto.replace(/[^0-9.]/g, ""));
+    if (!Number.isFinite(numero)) return 0;
+    return /\bUMAs?\b/i.test(texto) ? numero * obtenerValorUmaDiaria() : numero;
+}
+
+function convertirBeneficioCobertura(valor) {
+    const texto = String(valor || "").trim();
+    const normalizado = texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    if (!texto || ["-", "n/a", "na", "pendiente", "no aplica", "no incluida", "no incluido"].includes(normalizado)) return 0;
+    return convertirCoberturaNumero(texto) || 1;
+}
+
+function obtenerValorCobertura(selector, aseguradoraIndex) {
+    return document.querySelectorAll(selector)[aseguradoraIndex]?.value || "";
+}
+
+function obtenerMetricasCoberturasAdicionales(seleccionadas) {
+    const filas = Array.from(document.querySelectorAll(".additionalCoverage__NameCell"));
+    if (!filas.length) return [];
+    const pesoPorCobertura = 0.15 / filas.length;
+
+    return filas.map((fila) => {
+        const rowId = fila.dataset.rowId;
+        const valores = seleccionadas.map((aseguradora) => {
+            const campos = [0, 1].map((parte) => document.querySelector(`.additionalCoverage__Input[data-row-id="${rowId}"][data-index="${aseguradora.index}"][data-part="${parte}"]`)?.value || "");
+            return Math.max(...campos.map(convertirBeneficioCobertura));
+        });
+        return { peso: pesoPorCobertura, valores, permiteAusencias: true };
+    });
+}
+
+function evaluarRelacionCoberturaPrecio(seleccionadas, preciosNumericos) {
+    const masEconomicaIndex = preciosNumericos.indexOf(Math.min(...preciosNumericos));
+    if (seleccionadas.length < 2) return { mejorOpcionIndex: masEconomicaIndex, masEconomicaIndex };
+
+    const metricasBase = [
+        { peso: 0.20, valores: seleccionadas.map(a => convertirCoberturaNumero(obtenerSumaTexto(a.index))), permiteAusencias: false },
+        { peso: 0.15, valores: seleccionadas.map(a => convertirCoberturaNumero(obtenerValorCobertura(".rc__Input", a.index))), permiteAusencias: true },
+        { peso: 0.20, valores: seleccionadas.map(a => convertirCoberturaNumero(obtenerValorCobertura(".rco__Input", a.index))), permiteAusencias: true },
+        { peso: 0.10, valores: seleccionadas.map(a => convertirCoberturaNumero(obtenerValorCobertura(".gm__Input", a.index))), permiteAusencias: true },
+        { peso: 0.10, valores: seleccionadas.map(a => convertirCoberturaNumero(obtenerValorCobertura(".av__Input", a.index))), permiteAusencias: true },
+        { peso: 0.05, valores: seleccionadas.map(a => convertirBeneficioCobertura(obtenerValorCobertura(".al__Input", a.index))), permiteAusencias: true },
+        { peso: 0.05, valores: seleccionadas.map(a => convertirCoberturaNumero(obtenerValorCobertura(".ac__Input", a.index))), permiteAusencias: true }
+    ];
+    const metricas = [...metricasBase, ...obtenerMetricasCoberturasAdicionales(seleccionadas)]
+        .filter((metrica) => metrica.valores.some(valor => valor > 0) && (metrica.permiteAusencias || metrica.valores.every(valor => valor > 0)));
+
+    const pesoTotal = metricas.reduce((total, metrica) => total + metrica.peso, 0);
+    if (!pesoTotal) return { mejorOpcionIndex: masEconomicaIndex, masEconomicaIndex };
+
+    const puntajes = seleccionadas.map((_, index) => metricas.reduce((total, metrica) => {
+        const maximo = Math.max(...metrica.valores);
+        return total + (metrica.valores[index] / maximo) * metrica.peso;
+    }, 0) / pesoTotal);
+
+    const precioMinimo = preciosNumericos[masEconomicaIndex];
+    const valorPorPrecio = puntajes.map((puntaje, index) => puntaje / (preciosNumericos[index] / precioMinimo));
+    const candidatas = seleccionadas.map((_, index) => index)
+        .filter(index => preciosNumericos[index] <= precioMinimo * 1.10)
+        .sort((a, b) => valorPorPrecio[b] - valorPorPrecio[a] || puntajes[b] - puntajes[a] || preciosNumericos[a] - preciosNumericos[b]);
+    const candidataIndex = candidatas[0] ?? masEconomicaIndex;
+    const puntajeEconomica = puntajes[masEconomicaIndex];
+    const mejoraCobertura = puntajeEconomica === 0
+        ? puntajes[candidataIndex] > 0
+        : puntajes[candidataIndex] > puntajeEconomica;
+    const mejoraValor = valorPorPrecio[masEconomicaIndex] === 0
+        ? valorPorPrecio[candidataIndex] > 0
+        : valorPorPrecio[candidataIndex] >= valorPorPrecio[masEconomicaIndex] * 1.02;
+
+    return { mejorOpcionIndex: mejoraCobertura && mejoraValor ? candidataIndex : masEconomicaIndex, masEconomicaIndex };
+}
+
+function permitirSoloDigitos(input) {
+    input?.addEventListener("input", () => {
+        input.value = input.value.replace(/\D/g, "");
+    });
+}
+
+function permitirImporteNumerico(input) {
+    input.addEventListener("input", () => {
+        const partes = input.value.replace(/[^0-9.]/g, "").split(".");
+        input.value = partes.length > 1 ? `${partes.shift()}.${partes.join("")}` : partes[0];
+    });
+}
+
 function actualizarFecha() {
     fechaCoti.textContent = new Date().toLocaleDateString("es-MX", { day: "2-digit", month: "2-digit", year: "numeric" });
 }
@@ -129,6 +227,10 @@ function obtenerTextoPlan() {
     return "-";
 }
 
+function obtenerTextoComparacion() {
+    return document.getElementById("comparisonType")?.value === "renovacion" ? "Renovación" : "Póliza nueva";
+}
+
 function obtenerTipoCobertura() {
     if (document.getElementById("coberturaAmplia").checked) return "amplia";
     if (document.getElementById("coberturaLimitada").checked) return "limitada";
@@ -167,8 +269,11 @@ function obtenerSumaTexto(index) {
 function sincronizarSumaAsegurada(index = null) {
     const indices = index === null ? [0, 1, 2, 3, 4, 5] : [index];
     indices.forEach((itemIndex) => {
+        const sumaTexto = obtenerSumaTexto(itemIndex);
+        const dmInput = document.querySelectorAll(".sumaDm__Input")[itemIndex];
         const rtInput = document.querySelectorAll(".sumaRt__Input")[itemIndex];
-        if (rtInput) rtInput.value = obtenerSumaTexto(itemIndex);
+        if (dmInput) dmInput.value = sumaTexto;
+        if (rtInput) rtInput.value = sumaTexto;
     });
 }
 
@@ -210,8 +315,14 @@ function llenarCoberturasAutomaticas() {
     const plan = obtenerPlanSeleccionado();
     if (!plan) return;
     const datos = datosPorPlan[plan];
-    llenarInputs(".dm__Input", datos.dm, false);
-    llenarInputs(".rb__Input", datos.rb, false);
+    const deduciblesAXA = {
+        particular: { dm: "5%", rb: "10%" },
+        uber: { dm: "5%", rb: "10%" },
+        multiplataforma: { dm: "10%", rb: "20%" },
+        motoapp: { dm: "10%", rb: "20%" }
+    };
+    llenarInputs(".dm__Input", [deduciblesAXA[plan].dm, ...datos.dm]);
+    llenarInputs(".rb__Input", [deduciblesAXA[plan].rb, ...datos.rb]);
     llenarInputs(".rc__Input", datos.rc);
     llenarInputs(".rcd__Input", datos.rcd);
     llenarInputs(".rco__Input", datos.rco);
@@ -238,6 +349,7 @@ function actualizarVisibilidadPorPlan() {
 
 function actualizarVisibilidadCobertura() {
     const tipo = obtenerTipoCobertura();
+    setDisplayForElements(".rowSuma", tipo === "rc");
     setDisplayForElements(".rowDm", tipo === "limitada" || tipo === "rc");
     setDisplayForElements(".rowRobo", tipo === "rc");
 }
@@ -263,6 +375,16 @@ const paymentMethodLabels = {
     mensual: "Mensual"
 };
 
+function esVigenciaSemestralSPT(index) {
+    return aseguradoras[Number(index)]?.nombre === "SPT";
+}
+
+function obtenerEtiquetaMetodoPago(index, method) {
+    return esVigenciaSemestralSPT(index) && method === "semestral"
+        ? "Vigencia semestral"
+        : paymentMethodLabels[method] || method;
+}
+
 function obtenerPaymentControl(index) {
     return document.querySelector(`.payment__Control[data-index="${index}"]`);
 }
@@ -274,7 +396,7 @@ function obtenerFormasPagoDisponibles(index) {
     const pendientes = Array.from(control.querySelectorAll(".payment__Mode"))
         .filter(check => check.dataset.method !== "mensual")
         .filter(check => !check.checked)
-        .map(check => paymentMethodLabels[check.dataset.method] || check.dataset.method);
+        .map(check => obtenerEtiquetaMetodoPago(index, check.dataset.method));
 
     return pendientes.length ? pendientes.join(" / ") : "-";
 }
@@ -291,8 +413,13 @@ function obtenerDesglosePago(index) {
     const method = obtenerMetodoPagoSeleccionado(index);
     if (!method) return "-";
 
-    const label = paymentMethodLabels[method] || method;
+    const label = obtenerEtiquetaMetodoPago(index, method);
     const total = control.querySelector(`.payment__Total[data-method="${method}"]`)?.value || "";
+
+    if (esVigenciaSemestralSPT(index) && method === "semestral") {
+        return `${label}\nCosto Semestral: ${formatoPesos(total)}\nVigencia de póliza: 6 meses\nAl término corresponde renovación`;
+    }
+
     const first = control.querySelector(`.payment__First[data-method="${method}"]`)?.value || "";
     const next = control.querySelector(`.payment__Next[data-method="${method}"]`)?.value || "";
 
@@ -303,6 +430,69 @@ function obtenerDesglosePago(index) {
     };
 
     return `${label}\nTotal: ${formatoPesos(total)}\n1er pago: ${formatoPesos(first)}\n${nextLabels[method]}: ${formatoPesos(next)}`;
+}
+
+function actualizarRenovacion() {
+    const esRenovacion = document.getElementById("comparisonType")?.value === "renovacion";
+    const seleccionActual = document.querySelector(".currentInsurer__Check:checked");
+
+    document.querySelectorAll(".renewalPremium__Row").forEach((elemento) => {
+        if (!elemento.classList.contains("renewalCurrent__Cell")) {
+            elemento.hidden = !esRenovacion;
+        }
+    });
+
+    document.querySelectorAll(".renewalCurrent__Cell").forEach((celda) => {
+        const check = celda.querySelector(".currentInsurer__Check");
+        const input = celda.querySelector(".previousPremium__Input");
+        const estaSeleccionada = check?.checked;
+        const indice = Number(check?.dataset.index);
+
+        celda.hidden = !esRenovacion || Boolean(seleccionActual && check !== seleccionActual);
+        if (esRenovacion && estaSeleccionada && aseguradoras[indice]) {
+            document.getElementById(aseguradoras[indice].checkId).checked = true;
+        }
+        if (input) {
+            input.hidden = !esRenovacion || !estaSeleccionada;
+            if (!estaSeleccionada) input.value = "";
+        }
+        if (!esRenovacion && check) check.checked = false;
+    });
+}
+
+function obtenerPrimasAnterioresPDF(seleccionadas) {
+    const esRenovacion = document.getElementById("comparisonType")?.value === "renovacion";
+    const checkActual = document.querySelector(".currentInsurer__Check:checked");
+    if (!esRenovacion || !checkActual) return null;
+
+    const indiceActual = Number(checkActual.dataset.index);
+    if (!seleccionadas.some((aseguradora) => aseguradora.index === indiceActual)) return null;
+
+    return [
+        "Prima anterior",
+        ...seleccionadas.map((aseguradora) => ({
+            content: aseguradora.index === indiceActual
+                ? `PRIMA ANTERIOR\n${formatoPesos(document.querySelector(`.previousPremium__Input[data-index="${indiceActual}"]`)?.value || "")}`
+                : "-",
+            colSpan: 2,
+            esPrimaValor: aseguradora.index === indiceActual
+        }))
+    ];
+}
+
+function obtenerAseguradoraActualPDF() {
+    if (document.getElementById("comparisonType")?.value !== "renovacion") return null;
+
+    const checkActual = document.querySelector(".currentInsurer__Check:checked");
+    const indice = Number(checkActual?.dataset.index);
+    const aseguradora = aseguradoras[indice];
+    if (!aseguradora) return null;
+
+    return {
+        indice,
+        nombre: aseguradora.nombre,
+        primaAnterior: formatoPesos(document.querySelector(`.previousPremium__Input[data-index="${indice}"]`)?.value || "")
+    };
 }
 
 function actualizarVisibilidadMensual() {
@@ -426,6 +616,7 @@ function limpiarFormulario() {
     extensionAgente.textContent = "Tel: 33 2878 5446 Ext:";
     document.querySelectorAll(".valorInput").forEach((input) => input.classList.add("valorOculto"));
     document.querySelectorAll(".payment__Mode").forEach((check) => check.checked = false);
+    actualizarRenovacion();
     actualizarOpcionesPago();
     sincronizarSumaAsegurada();
     actualizarVisibilidadPorPlan();
@@ -603,52 +794,38 @@ async function generarComparativaCostosPNG() {
         ctx.strokeStyle = esMasEconomica ? "#78be8d" : "#d9e7f5";
         ctx.lineWidth = esMasEconomica ? 5 : 2;
         ctx.stroke();
-        ctx.fillStyle = esMasEconomica ? "#e2f7ea" : "#eef6ff";
-        ctx.fillRect(x, y, anchoTarjeta, 10);
-        dibujarImagenCanvasAjustada(ctx, logos[aseguradora.nombre], x + 24, y + 28, 160, 58);
-        ctx.fillStyle = "#334155";
-        ctx.font = "700 16px Arial";
-        ctx.textAlign = "center";
-        ctx.fillText(aseguradora.nombre, x + 104, y + 122);
-        ctx.textAlign = "left";
+        const colorCintillo = esMasEconomica ? "#2f9e5b" : index % 2 === 0 ? "#1b5591" : "#c1945d";
+        dibujarRectanguloRedondeado(ctx, x, y, anchoTarjeta, 38, 18);
+        ctx.fillStyle = colorCintillo;
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "700 20px Arial";
+        ctx.fillText(aseguradora.nombre.toUpperCase(), x + 24, y + 26);
+        dibujarImagenCanvasAjustada(ctx, logos[aseguradora.nombre], x + 24, y + 58, 160, 100);
         ctx.strokeStyle = "#e5edf5";
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(x + 195, y + 28);
-        ctx.lineTo(x + 195, y + 190);
+        ctx.moveTo(x + 205, y + 58);
+        ctx.lineTo(x + 205, y + 230);
         ctx.stroke();
 
         ctx.fillStyle = "#64748b";
         ctx.font = "700 17px Arial";
-        ctx.fillText("COSTO ANUAL", x + 205, y + 50);
+        ctx.fillText("COSTO ANUAL", x + 230, y + 78);
         ctx.fillStyle = esMasEconomica ? "#146c35" : "#15558c";
         ctx.font = "700 32px Arial";
-        ctx.fillText(formatoPesos(costosSinFormato[index]), x + 205, y + 94);
+        ctx.fillText(formatoPesos(costosSinFormato[index]), x + 230, y + 119);
         ctx.fillStyle = "#64748b";
         ctx.font = "400 15px Arial";
-        ctx.fillText("MSI disponibles en pago anual", x + 205, y + 125);
+        ctx.fillText("MSI disponibles en pago anual", x + 230, y + 146);
 
-        const opcionesPago = formasPago[index] === "-"
-            ? ["Sin opciones adicionales capturadas"]
-            : formasPago[index].split(" / ");
-        ctx.fillStyle = "#64748b";
+        const opcionesPago = formasPago[index] === "-" ? ["Sin opciones adicionales capturadas"] : formasPago[index].split(" / ");
         ctx.font = "700 15px Arial";
-        ctx.fillText("OTRAS OPCIONES", x + 205, y + 151);
+        ctx.fillText("OTRAS OPCIONES", x + 230, y + 173);
         ctx.font = "400 15px Arial";
         opcionesPago.slice(0, 2).forEach((opcion, opcionIndex) => {
-            ctx.fillText(opcion, x + 205, y + 174 + (opcionIndex * 20), anchoTarjeta - 229);
+            ctx.fillText(opcion, x + 230, y + 196 + (opcionIndex * 20), anchoTarjeta - 254);
         });
-
-        if (esMasEconomica) {
-            dibujarRectanguloRedondeado(ctx, x + 205, y + 210, anchoTarjeta - 229, 32, 16);
-            ctx.fillStyle = "#d0f0da";
-            ctx.fill();
-            ctx.fillStyle = "#146c35";
-            ctx.font = "700 15px Arial";
-            ctx.textAlign = "center";
-            ctx.fillText("MÁS ECONÓMICA", x + 205 + (anchoTarjeta - 229) / 2, y + 231);
-            ctx.textAlign = "left";
-        }
     });
 
     ctx.fillStyle = "#64748b";
@@ -687,6 +864,9 @@ function validarFormularioPDF() {
     const unitYear = document.getElementById("unitYear");
     const unitName = document.getElementById("unitName");
     const agenteSelect = document.getElementById("agenteSelect");
+    const femenino = document.getElementById("Femenino");
+    const masculino = document.getElementById("Masculino");
+    const comparisonType = document.getElementById("comparisonType");
 
     document.querySelectorAll(".campo-faltante").forEach(campo => {
         campo.classList.remove("campo-faltante");
@@ -731,6 +911,20 @@ function validarFormularioPDF() {
         faltantes.push({
             nombre: "Agente",
             elemento: agenteSelect
+        });
+    }
+
+    if (!comparisonType || !comparisonType.value) {
+        faltantes.push({
+            nombre: "Tipo de Comparación",
+            elemento: comparisonType
+        });
+    }
+
+    if (!femenino?.checked && !masculino?.checked) {
+        faltantes.push({
+            nombre: "Sexo del cliente",
+            elemento: femenino || masculino
         });
     }
 
@@ -779,6 +973,32 @@ function validarFormularioPDF() {
             elemento: null
         });
     }
+
+    const costos = document.querySelectorAll(".price__Input");
+    seleccionadas.forEach((aseguradora) => {
+        const costo = costos[aseguradora.index];
+        if (!costo?.value.trim()) {
+            faltantes.push({
+                nombre: `Costo anual de ${aseguradora.nombre}`,
+                elemento: costo
+            });
+        }
+
+        const suma = document.getElementById(sumaIds[aseguradora.index]);
+        const valor = document.getElementById(valorIds[aseguradora.index]);
+        if (!suma || suma.value === "Seleccione") {
+            faltantes.push({
+                nombre: `Tipo de suma asegurada de ${aseguradora.nombre}`,
+                elemento: suma
+            });
+        }
+        if (suma && debeMostrarValor(suma.value) && !valor?.value.trim()) {
+            faltantes.push({
+                nombre: `Valor de suma asegurada de ${aseguradora.nombre}`,
+                elemento: valor
+            });
+        }
+    });
 
     if (faltantes.length > 0) {
         mostrarErroresValidacion(faltantes);
@@ -871,7 +1091,7 @@ async function generarPDF() {
     const costosSinFormato = seleccionadas.map(aseguradora => costosTodos[aseguradora.index]?.value || "-");
     const costos = costosSinFormato.map(formatoPesos);
     const preciosNumericos = costosSinFormato.map(convertirPrecio);
-    const precioMinimo = Math.min(...preciosNumericos);
+    const { mejorOpcionIndex, masEconomicaIndex } = evaluarRelacionCoberturaPrecio(seleccionadas, preciosNumericos);
     actualizarOpcionesPago();
     const formasPago = seleccionadas.map(aseguradora => obtenerFormasPagoDisponibles(aseguradora.index));
     const desglosesPago = seleccionadas.map(aseguradora => obtenerDesglosePago(aseguradora.index));
@@ -879,6 +1099,7 @@ async function generarPDF() {
     const azul = [27, 85, 145], azulClaro = [239, 246, 255], dorado = [216, 163, 74], grisTexto = [24, 31, 42];
     const grisSuave = [246, 248, 251], grisLinea = [226, 232, 240], grisMuted = [102, 112, 133];
     const verdeColumna = [226, 247, 234], verdeCosto = [204, 245, 216];
+    const doradoColumna = [255, 248, 225], doradoCosto = [255, 239, 184];
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
 
@@ -944,6 +1165,22 @@ async function generarPDF() {
     doc.setFont(undefined, "bold");
     doc.setFontSize(6.8);
     doc.text(`PLAN ${obtenerTextoPlan().toUpperCase()}`, 67, 29.2);
+    doc.setFillColor(239, 246, 255);
+    doc.setDrawColor(191, 219, 254);
+    doc.roundedRect(108, 24, 47, 8, 4, 4, "FD");
+    doc.setTextColor(...azul);
+    doc.text(obtenerTextoComparacion().toUpperCase(), 113, 29.2);
+
+    const aseguradoraActualPDF = obtenerAseguradoraActualPDF();
+    if (aseguradoraActualPDF) {
+        doc.setFillColor(255, 237, 213);
+        doc.setDrawColor(253, 186, 116);
+        doc.roundedRect(159, 24, 51, 8, 4, 4, "FD");
+        doc.setTextColor(194, 65, 12);
+        doc.setFont(undefined, "bold");
+        doc.setFontSize(6.6);
+        doc.text(`ACTUAL: ${aseguradoraActualPDF.nombre.toUpperCase()}`, 163, 29.2, { maxWidth: 43 });
+    }
 
     doc.setFillColor(255, 255, 255);
     doc.setDrawColor(...grisLinea);
@@ -965,6 +1202,7 @@ async function generarPDF() {
     doc.text(`Nac: ${formatearFechaInput("clientBdy")}   C.P: ${document.getElementById("clientCP").value || "-"}`, 20, 52);
     doc.text(`Cobertura: ${obtenerTextoCobertura()}`, 92, 52);
     doc.text((correoAgente.textContent || "").replace("Correo:", "Correo: "), 176, 52, { maxWidth: 82 });
+    doc.text(extensionAgente.textContent || "", 176, 56, { maxWidth: 82 });
 
     doc.setDrawColor(...dorado);
     doc.setLineWidth(0.9);
@@ -984,34 +1222,73 @@ async function generarPDF() {
     const resaltarPagoFraccionado = Boolean(document.getElementById("resaltarPagoFraccionadoPDF")?.checked && hayDesglosePago);
 
     const notaMsi = "El pago anual puede realizarse en una sola exhibicion o con tarjeta de credito a meses sin intereses, sujeto a autorizacion bancaria.";
+    const obtenerDistintivo = (index) => index === mejorOpcionIndex
+        ? (index === masEconomicaIndex ? { texto: "MEJOR OPCIÓN · MÁS ECONÓMICA", tipo: "ambas" } : { texto: "MEJOR OPCIÓN", tipo: "mejor" })
+        : (index === masEconomicaIndex ? { texto: "MÁS ECONÓMICA", tipo: "economica" } : { texto: "", tipo: "" });
     const body = [
-        ["Costo Anual", ...costos.map(costo => ({ content: `PAGO ANUAL\n${costo}\nMSI disponibles`, colSpan: 2 }))],
+        ["Costo Anual", ...costos.map((costo, index) => ({
+            content: aseguradoraActualPDF?.indice === seleccionadas[index]?.index
+                ? `NUEVO COSTO\n${costo}\nMSI disponibles`
+                : `PAGO ANUAL\n${costo}\nMSI disponibles`,
+            colSpan: 2
+        }))],
         ["Otras formas de pago", ...formasPago.map(forma => ({ content: forma, colSpan: 2 }))]
     ];
 
+    const primasAnteriores = obtenerPrimasAnterioresPDF(seleccionadas);
+    if (primasAnteriores) {
+        body.splice(1, 0, primasAnteriores);
+    }
+
     if (hayDesglosePago) {
-        body.push(["Desglose de pagos", ...desglosesPago.map(desglose => ({ content: desglose, colSpan: 2 }))]);
+        const hayVigenciaSPT = seleccionadas.some((aseguradora) => esVigenciaSemestralSPT(aseguradora.index) && obtenerMetodoPagoSeleccionado(aseguradora.index) === "semestral");
+        const hayOtroDesglose = seleccionadas.some((aseguradora) => !esVigenciaSemestralSPT(aseguradora.index) && obtenerDesglosePago(aseguradora.index) !== "-");
+        const etiquetaDesglose = hayVigenciaSPT && hayOtroDesglose
+            ? "Desglose de pagos y vigencias"
+            : hayVigenciaSPT
+                ? "Vigencia de póliza"
+                : "Desglose de pagos";
+        body.push([etiquetaDesglose, ...desglosesPago.map(desglose => ({ content: desglose, colSpan: 2 }))]);
     }
 
     body.push(["MSI", { content: notaMsi, colSpan: seleccionadas.length * 2 }]);
     body.push(subEncabezadoCoberturas);
 
     const tipoCobertura = obtenerTipoCobertura();
-    if (tipoCobertura === "amplia") {
-        agregarFilaPares(body, "Daños Materiales", seleccionadas, ".sumaSelect", ".dm__Input", "#dmAXA");
-        body[body.length - 1] = ["Daños Materiales", ...seleccionadas.flatMap(a => [obtenerSumaTexto(a.index), a.index === 0 ? document.getElementById("dmAXA").value || "-" : Array.from(document.querySelectorAll(".dm__Input"))[a.index - 1]?.value || "-"])];
-        agregarFilaPares(body, "Robo Total", seleccionadas, ".sumaRt__Input", ".rb__Input", "#rbAXA");
+    const mostrarTipoSuma = seleccionadas.some((aseguradora) => {
+        const suma = document.getElementById(sumaIds[aseguradora.index])?.value || "";
+        return debeMostrarValor(suma);
+    });
+    if (mostrarTipoSuma && tipoCobertura !== "rc") {
+        body.push([
+            "Tipo de suma asegurada",
+            ...seleccionadas.map((aseguradora) => ({
+                content: document.getElementById(sumaIds[aseguradora.index])?.value || "-",
+                colSpan: 2
+            }))
+        ]);
     }
-    if (tipoCobertura === "limitada") agregarFilaPares(body, "Robo Total", seleccionadas, ".sumaRt__Input", ".rb__Input", "#rbAXA");
+    if (tipoCobertura === "amplia") {
+        agregarFilaPares(body, "Daños Materiales", seleccionadas, ".sumaDm__Input", ".dm__Input");
+        agregarFilaPares(body, "Robo Total", seleccionadas, ".sumaRt__Input", ".rb__Input");
+    }
+    if (tipoCobertura === "limitada") agregarFilaPares(body, "Robo Total", seleccionadas, ".sumaRt__Input", ".rb__Input");
 
     agregarFilaPares(body, "Responsabilidad Civil Daños a Terceros", seleccionadas, ".rc__Input", ".rcd__Input");
     if (!["particular", "motoapp"].includes(obtenerPlanSeleccionado())) agregarFilaPares(body, "Responsabilidad Civil Ocupantes", seleccionadas, ".rco__Input", ".rcoDed__Input");
     agregarFilaPares(body, "Gastos Médicos Ocupantes", seleccionadas, ".gm__Input", ".gmDed__Input");
     agregarFilaPares(body, "Asistencia Vial", seleccionadas, ".av__Input", ".avDed__Input");
     agregarFilaPares(body, "Asistencia Legal", seleccionadas, ".al__Input", ".alDed__Input");
-    agregarFilaPares(body, "Accidentes al Conductor", seleccionadas, ".ac__Input", ".acDed__Input");
+    agregarFilaPares(body, "Accidentes al Conductor ¹", seleccionadas, ".ac__Input", ".acDed__Input");
     obtenerCoberturasAdicionalesPDF(seleccionadas).forEach((fila) => body.push(fila));
     body.push(["No. Cotización", ...seleccionadas.map(a => ({ content: valorDeLista(".quote__Input", a.index), colSpan: 2 }))]);
+    body.push([
+        { content: "", esDistincion: true },
+        ...seleccionadas.map((_, index) => {
+            const distintivo = obtenerDistintivo(index);
+            return { content: distintivo.texto, colSpan: 2, esDistincion: true, tipoDistincion: distintivo.tipo };
+        })
+    ]);
 
     const fontSizeTabla = body.length > 19 ? 5.2 : body.length > 16 ? 5.8 : 6.6;
     const altoMinimoTabla = body.length > 19 ? 5.9 : body.length > 16 ? 6.4 : 7.3;
@@ -1050,9 +1327,13 @@ async function generarPDF() {
         didParseCell: function (data) {
             if (data.section === "body" && data.column.index > 0) {
                 const costoIndex = Math.floor((data.column.index - 1) / 2);
-                if (preciosNumericos[costoIndex] === precioMinimo) {
+                if (costoIndex === mejorOpcionIndex) {
                     data.cell.styles.fillColor = verdeColumna;
                     data.cell.styles.textColor = [20, 90, 45];
+                    data.cell.styles.fontStyle = "bold";
+                } else if (costoIndex === masEconomicaIndex) {
+                    data.cell.styles.fillColor = doradoColumna;
+                    data.cell.styles.textColor = [140, 90, 20];
                     data.cell.styles.fontStyle = "bold";
                 }
             }
@@ -1067,6 +1348,32 @@ async function generarPDF() {
                     data.cell.styles.halign = "left";
                 }
             }
+            if (data.section === "body" && data.row.raw?.[0] === "Prima anterior") {
+                if (data.column.index === 0) {
+                    // Estilo de la celda del título "Prima anterior"
+                    data.cell.styles.fillColor = [255, 237, 213];
+                    data.cell.styles.textColor = [194, 65, 12];
+                    data.cell.styles.fontStyle = "bold";
+                    data.cell.styles.fontSize = 7.6;
+                } else {
+                    // Verificar si es la celda que tiene el valor de la Prima Anterior
+                    const esCeldaConValor = data.cell.raw?.esPrimaValor || (data.cell.raw?.content && data.cell.raw.content !== "-");
+            
+                    if (esCeldaConValor) {
+                        // --- RESALTE ÚNICO PARA LA CELDA CON VALOR ---
+                        data.cell.styles.fillColor = [255, 237, 213];
+                        data.cell.styles.textColor = [194, 65, 12];  
+                        data.cell.styles.fontStyle = "bold";
+                        data.cell.styles.fontSize = 8;
+                    } else {
+                        // Estilo normal para las celdas con "-" (sin resalte)
+                        data.cell.styles.fillColor = [248, 251, 255];
+                        data.cell.styles.textColor = grisMuted;
+                        data.cell.styles.fontSize = 7.4;
+                    }
+                }
+                data.cell.styles.minCellHeight = 8.5;
+            }
             if (data.section === "body" && data.row.raw?.esAdicional) {
                 data.cell.styles.fillColor = data.column.index === 0 ? [244, 247, 251] : [255, 255, 255];
                 data.cell.styles.textColor = grisTexto;
@@ -1080,7 +1387,30 @@ async function generarPDF() {
                 data.cell.styles.minCellHeight = 7.5;
             }
 
-            if (data.section === "body" && data.row.raw?.[0] === "Desglose de pagos") {
+            if (data.section === "body" && data.row.raw?.[0]?.esDistincion) {
+                const tipoDistincion = data.cell.raw?.tipoDistincion || "";
+                data.cell.styles.minCellHeight = 8;
+                data.cell.styles.fontSize = 7.2;
+                data.cell.styles.fontStyle = "bold";
+                data.cell.styles.halign = "center";
+                data.cell.styles.lineWidth = tipoDistincion ? 0.2 : 0;
+                if (tipoDistincion === "mejor" || tipoDistincion === "ambas") {
+                    data.cell.styles.fillColor = verdeCosto;
+                    data.cell.styles.textColor = [20, 90, 45];
+                    data.cell.styles.lineColor = [120, 190, 140];
+                } else if (tipoDistincion === "economica") {
+                    data.cell.styles.fillColor = doradoCosto;
+                    data.cell.styles.textColor = [140, 90, 20];
+                    data.cell.styles.lineColor = [216, 163, 74];
+                } else {
+                    data.cell.styles.fillColor = [255, 255, 255];
+                    data.cell.styles.textColor = [255, 255, 255];
+                }
+            }
+
+            const etiquetaFilaPago = data.row.raw?.[0];
+            const esFilaPago = typeof etiquetaFilaPago === "string" && (etiquetaFilaPago.startsWith("Desglose de pagos") || etiquetaFilaPago === "Vigencia de póliza");
+            if (data.section === "body" && esFilaPago) {
                 const tienePagoFraccionado = data.column.index > 0 && data.cell.raw?.content !== "-";
                 data.cell.styles.fontSize = resaltarPagoFraccionado && tienePagoFraccionado ? 8.6 : data.column.index === 0 ? 7.5 : 6.8;
                 data.cell.styles.minCellHeight = resaltarPagoFraccionado ? 20 : 17;
@@ -1091,7 +1421,7 @@ async function generarPDF() {
                     data.cell.styles.fillColor = [255, 246, 222];
                     data.cell.styles.textColor = [126, 74, 17];
                     data.cell.styles.fontStyle = "bold";
-                } else if (data.cell.styles.fillColor !== verdeColumna) {
+                } else if (data.cell.styles.fillColor !== verdeColumna && data.cell.styles.fillColor !== doradoColumna) {
                     data.cell.styles.fillColor = [255, 252, 245];
                 }
             }
@@ -1102,21 +1432,40 @@ async function generarPDF() {
                 data.cell.styles.fontStyle = resaltarPagoFraccionado ? "normal" : "bold";
                 if (data.column.index > 0) {
                     const costoIndex = Math.floor((data.column.index - 1) / 2);
-                    const esMasBarato = preciosNumericos[costoIndex] === precioMinimo;
+                    const esMejorOpcion = costoIndex === mejorOpcionIndex;
+                    const esMasEconomica = costoIndex === masEconomicaIndex;
                     if (resaltarPagoFraccionado) {
                         data.cell.styles.textColor = [92, 104, 120];
-                        data.cell.styles.fillColor = esMasBarato ? [235, 247, 239] : [248, 250, 252];
+                        data.cell.styles.fillColor = esMasEconomica ? [235, 247, 239] : [248, 250, 252];
                     } else {
-                        data.cell.styles.textColor = esMasBarato ? [20, 120, 55] : [20, 80, 150];
-                        data.cell.styles.fillColor = esMasBarato ? verdeCosto : [239, 246, 255];
+                        data.cell.styles.textColor = esMejorOpcion ? [20, 120, 55] : esMasEconomica ? [140, 90, 20] : [20, 80, 150];
+                        data.cell.styles.fillColor = esMejorOpcion ? verdeCosto : esMasEconomica ? doradoCosto : [239, 246, 255];
                     }
+                }
+            }
+
+            if (data.section === "body" && aseguradoraActualPDF && data.column.index > 0) {
+                const costoIndex = Math.floor((data.column.index - 1) / 2);
+                if (seleccionadas[costoIndex]?.index === aseguradoraActualPDF.indice) {
+                    data.cell.styles.lineColor = [234, 88, 12];
+                    data.cell.styles.lineWidth = 0.45;
                 }
             }
         },
         didDrawCell: function (data) {
             if (data.section === "head" && data.row.index === 0 && data.column.index > 0) {
                 const aseguradora = seleccionadas[Math.floor((data.column.index - 1) / 2)];
-                if (aseguradora) dibujarImagenAjustada(doc, logosAseguradoras[aseguradora.nombre], data.cell.x + 2, data.cell.y + 1, data.cell.width - 4, data.cell.height - 2);
+                if (aseguradora) {
+                    dibujarImagenAjustada(doc, logosAseguradoras[aseguradora.nombre], data.cell.x + 2, data.cell.y + 1, data.cell.width - 4, data.cell.height - 2);
+                    if (aseguradoraActualPDF?.indice === aseguradora.index) {
+                        doc.setFillColor(234, 88, 12);
+                        doc.roundedRect(data.cell.x + data.cell.width - 18, data.cell.y + 1, 16, 4.2, 1.5, 1.5, "F");
+                        doc.setTextColor(255, 255, 255);
+                        doc.setFont(undefined, "bold");
+                        doc.setFontSize(5.4);
+                        doc.text("ACTUAL", data.cell.x + data.cell.width - 10, data.cell.y + 3.9, { align: "center" });
+                    }
+                }
             }
         }
     });
@@ -1132,7 +1481,8 @@ async function generarPDF() {
     doc.setTextColor(90, 90, 90);
     const notaVigencia = "Cotizacion con vigencia estimada de 15 dias naturales, excepto Qualitas con vigencia de 7 dias. La vigencia no garantiza precio fijo: el costo puede cambiar sin previo aviso por ajustes, promociones por tiempo limitado, disponibilidad o decision de la aseguradora. Una vez vencida la vigencia, el costo queda sujeto a recotizacion y es mas propenso a cambios.";
     doc.text(doc.splitTextToSize(notaVigencia, 245), 14, notaY);
-    doc.text("Documento generado por Swartz Seguros y Contabilidad", 14, notaY + 8);
+    doc.text("¹ Accidente al Conductor: En Seguros Banorte y Qualitas aplica unicamente por Muerte Accidental, consulta con tu agente los detalles de la cobertura", 14, notaY + 8);
+    doc.text("Documento generado por Swartz Seguros y Contabilidad", 14, notaY + 16);
 
     const nombreCliente = document.getElementById("clientName").value || "cliente";
     const nombreArchivo = nombreCliente.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, "-").replace(/[^a-z0-9ñ-]/g, "");
@@ -1151,6 +1501,11 @@ agenteSelect.addEventListener("change", () => {
 });
 
 actualizarFecha();
+permitirSoloDigitos(document.getElementById("clientCP"));
+permitirSoloDigitos(document.getElementById("unitYear"));
+document.querySelectorAll(".price__Input, .previousPremium__Input, .payment__Total, .payment__First, .payment__Next").forEach(permitirImporteNumerico);
+document.getElementById("comparisonType")?.addEventListener("change", actualizarRenovacion);
+document.querySelectorAll(".currentInsurer__Check").forEach((check) => check.addEventListener("change", actualizarRenovacion));
 configurarSumasAseguradas();
 permitirSoloUno(["Femenino", "Masculino"]);
 permitirSoloUno(["unitModeUber", "unitModeMulti", "unitModeNormal", "unitModeMoto"]);
@@ -1172,5 +1527,6 @@ document.getElementById("comparacionCostosUnicamente")?.addEventListener("change
 llenarDeduciblesSinDeducible();
 sincronizarSumaAsegurada();
 actualizarOpcionesPago();
+actualizarRenovacion();
 actualizarVisibilidadCobertura();
 actualizarModoComparacionCostos(document.getElementById("comparacionCostosUnicamente")?.checked === true);

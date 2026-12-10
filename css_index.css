@@ -128,8 +128,16 @@ body{
 
 .agent__Selector{
     display: flex;
-    justify-content: center;
+    justify-content: flex-start;
+    align-items: center;
     gap: 10px;
+    width: 100%;
+}
+
+.agente__List{
+    flex: 1;
+    max-width: 220px;
+    min-width: 0;
 }
 
 .agent__Selector h2{
@@ -411,6 +419,13 @@ main{
 
 .agent__Data{
     justify-self: start;
+    width: 100%;
+    max-width: 420px;
+    min-width: 0;
+}
+
+.agent__Data p{
+    overflow-wrap: anywhere;
 }
 
 .pdf__Button {
@@ -472,12 +487,67 @@ main{
     white-space: nowrap;
 }
 
+.renewal__Panel {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 115px minmax(240px, 370px);
+    gap: 10px 40px;
+    align-items: center;
+    margin-top: 8px;
+}
+
 
 .action__Buttons {
     display: flex;
     gap: 12px;
     align-items: center;
     margin-top: 24px;
+}
+
+.costOnly__Option {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid #b9d5ef;
+    border-radius: 6px;
+    background-color: #eef7ff;
+    color: #15558c;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.costOnly__Option input {
+    width: 16px;
+    height: 16px;
+    padding: 0;
+}
+
+main.costOnlyMode .costComparisonCoverage {
+    display: none;
+}
+
+.pdfHighlight__Option {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid #cfe0f5;
+    border-radius: 6px;
+    background-color: #f8fbff;
+    color: #174a7c;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.pdfHighlight__Option input {
+    width: 16px;
+    height: 16px;
+    padding: 0;
 }
 
 .clear__Button {
@@ -492,6 +562,81 @@ main{
 
 .clear__Button:hover {
     background-color: #4b5563;
+}
+
+.fleet__Button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 0 18px;
+    border-radius: 6px;
+    background: #eaf2fb;
+    border: 1px solid #9fc2e6;
+    color: #15558c;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.fleet__Button:hover {
+    background: #dcecfb;
+}
+
+.unit__ChoicePanel {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    align-self: start;
+}
+
+.unit__Data {
+    position: relative;
+    gap: 6px 24px;
+}
+
+.unit__ChoiceBlock {
+    gap: 5px;
+}
+
+.unit__ChoicePanel .fleet__Button {
+    position: absolute;
+    left: auto;
+    right: 22px;
+    bottom: 12px;
+    width: 162px;
+    min-height: 42px;
+    margin: 0;
+    padding: 8px 12px;
+    box-sizing: border-box;
+    font-size: 14px;
+    background: #dcecfb;
+    border-color: #7fb0df;
+    color: #104f82;
+    box-shadow: 0 2px 5px rgba(21, 85, 140, .12);
+}
+
+.unit__ChoicePanel .fleet__Button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+@media (max-width: 760px) {
+    .unit__Data {
+        gap: 8px;
+    }
+
+    .unit__ChoicePanel .fleet__Button {
+        position: static;
+        width: 100%;
+        margin-top: 8px;
+    }
+}
+
+@media (min-width: 761px) and (max-width: 1400px) {
+    .unit__ChoicePanel .fleet__Button {
+        right: 16px;
+    }
 }
 
 .coverage__Input[readonly],
@@ -636,6 +781,31 @@ main{
 .price__Input:nth-of-type(6),
 .payment__Options:nth-of-type(6) { grid-column: 12 / 14; }
 
+.price__Input:nth-of-type(7) { grid-column: 2 / 4; }
+.price__Input:nth-of-type(8) { grid-column: 4 / 6; }
+.price__Input:nth-of-type(9) { grid-column: 6 / 8; }
+.price__Input:nth-of-type(10) { grid-column: 8 / 10; }
+.price__Input:nth-of-type(11) { grid-column: 10 / 12; }
+.price__Input:nth-of-type(12) { grid-column: 12 / 14; }
+
+.renewalCurrent__Cell[data-index="0"],
+.payment__Options[data-index="0"] { grid-column: 2 / 4; }
+
+.renewalCurrent__Cell[data-index="1"],
+.payment__Options[data-index="1"] { grid-column: 4 / 6; }
+
+.renewalCurrent__Cell[data-index="2"],
+.payment__Options[data-index="2"] { grid-column: 6 / 8; }
+
+.renewalCurrent__Cell[data-index="3"],
+.payment__Options[data-index="3"] { grid-column: 8 / 10; }
+
+.renewalCurrent__Cell[data-index="4"],
+.payment__Options[data-index="4"] { grid-column: 10 / 12; }
+
+.renewalCurrent__Cell[data-index="5"],
+.payment__Options[data-index="5"] { grid-column: 12 / 14; }
+
 .coverage__SubHead {
     background-color: #eef6ff;
     border-color: #cfe0f5;
@@ -766,63 +936,50 @@ main{
     justify-self: center;
 }
 
+.renewalCurrent__Cell {
+    display: flex;
+    flex-direction: column;
+    justify-self: center;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+}
+
+.renewalCurrent__Choice {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #7c4a11;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.renewalCurrent__Choice input {
+    width: 15px;
+    height: 15px;
+}
+
+.price__Table .previousPremium__Input {
+    width: 100%;
+    max-width: 170px;
+    text-align: center;
+    font-weight: 700;
+    color: #7c4a11;
+    background-color: #fffbeb;
+    border-color: #f3d28b;
+}
+
+.renewalPremium__Row[hidden],
+.renewalCurrent__Cell[hidden],
+.previousPremium__Input[hidden] {
+    display: none;
+}
+
 .action__Buttons {
     display: flex;
     gap: 12px;
     align-items: center;
     margin-top: 24px;
-    flex-wrap: wrap;
-}
-
-.action__Buttons .pdf__Button,
-.action__Buttons .clear__Button {
-    margin-top: 0;
-}
-
-.pdfHighlight__Option {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 40px;
-    padding: 0 14px;
-    border: 1px solid #cfe0f5;
-    border-radius: 6px;
-    background-color: #f8fbff;
-    color: #174a7c;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-}
-
-.pdfHighlight__Option input {
-    width: 16px;
-    height: 16px;
-    padding: 0;
-}
-
-.costOnly__Option {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 40px;
-    padding: 0 14px;
-    border: 1px solid #b9d5ef;
-    border-radius: 6px;
-    background-color: #eef7ff;
-    color: #15558c;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-}
-
-.costOnly__Option input {
-    width: 16px;
-    height: 16px;
-    padding: 0;
-}
-
-main.costOnlyMode .costComparisonCoverage {
-    display: none;
 }
 
 .clear__Button {
@@ -982,6 +1139,12 @@ main.costOnlyMode .costComparisonCoverage {
     .unit__ChoicePanel {
         align-self: center;
     }
+
+    .renewal__Panel {
+        grid-template-columns: 92px minmax(0, 1fr);
+        gap: 8px 14px;
+    }
+
 }
 
 @media (max-width: 1180px) {
@@ -998,6 +1161,10 @@ main.costOnlyMode .costComparisonCoverage {
     .unit__Data {
         grid-template-columns: 105px minmax(0, 1fr) 150px;
     }
+
+    .renewal__Panel {
+        grid-template-columns: 105px minmax(0, 1fr);
+    }
 }
 
 @media (max-width: 760px) {
@@ -1013,9 +1180,14 @@ main.costOnlyMode .costComparisonCoverage {
     .side__Title,
     .side__Options,
     .unit__ChoicePanel,
-    .unit__CoveragePanel {
+    .unit__CoveragePanel,
+    .renewal__Panel {
         grid-column: 1;
         grid-row: auto;
+    }
+
+    .renewal__Panel {
+        grid-template-columns: 1fr;
     }
 
     .side__Options,

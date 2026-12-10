@@ -51,7 +51,7 @@
                     <input id="clientBdy" class="client__Input" placeholder="DD/MM/AAAA" type="date">
 
                     <label class="client__info" for="clientCP">C.P</label>
-                    <input id="clientCP" class="client__Input" placeholder="45130">
+                    <input id="clientCP" class="client__Input" inputmode="numeric" maxlength="5" placeholder="45130">
 
                     <label class="client__info side__Title">Sexo</label>
                     <div class="checkbox__Group side__Options">
@@ -75,7 +75,7 @@
                     <h1>Vehículo</h1>
 
                     <label class="unit__info" for="unitYear">Modelo</label>
-                    <input id="unitYear" class="unit__Input" placeholder="2025">
+                    <input id="unitYear" class="unit__Input" inputmode="numeric" maxlength="4" placeholder="2025">
 
                     <label class="unit__info" for="unitName">Descripción</label>
                     <input id="unitName" class="unit__Input" oninput="convertirMayus()" placeholder="NISSAN VERSA SENSE AUT">
@@ -104,6 +104,7 @@
                                 <span>Moto App</span>
                             </label>
                         </div>
+                        <a class="fleet__Button" href="flotilla.html">Cotizar flotilla</a>
                     </div>
                     
                     <div class="unit__CoveragePanel">
@@ -123,6 +124,15 @@
                             <span>RC</span>
                             <input type="checkbox" id="coberturaRC">
                         </label>
+                    </div>
+
+                    <div class="renewal__Panel">
+                        <label class="unit__info" for="comparisonType">Comparación</label>
+                        <select id="comparisonType" class="unit__Input">
+                            <option value>Seleccione una opción</option>
+                            <option value="nueva">Póliza nueva</option>
+                            <option value="renovacion">Renovación de póliza</option>
+                        </select>
                     </div>
                 </div>
             </section>
@@ -168,12 +178,38 @@
                 <div class="price__Table">
 
                     <label class="price__Label">Costo Anual</label>
-                    <input class="price__Input" data-index="0" placeholder="$0.00">
-                    <input class="price__Input" data-index="1" placeholder="$0.00">
-                    <input class="price__Input" data-index="2" placeholder="$0.00">
-                    <input class="price__Input" data-index="3" placeholder="$0.00">
-                    <input class="price__Input" data-index="4" placeholder="$0.00">
-                    <input class="price__Input" data-index="5" placeholder="$0.00">
+                    <input class="price__Input" inputmode="decimal" data-index="0" placeholder="$0.00">
+                    <input class="price__Input" inputmode="decimal" data-index="1" placeholder="$0.00">
+                    <input class="price__Input" inputmode="decimal" data-index="2" placeholder="$0.00">
+                    <input class="price__Input" inputmode="decimal" data-index="3" placeholder="$0.00">
+                    <input class="price__Input" inputmode="decimal" data-index="4" placeholder="$0.00">
+                    <input class="price__Input" inputmode="decimal" data-index="5" placeholder="$0.00">
+
+                    <label class="price__Label renewalPremium__Row" hidden>Póliza actual</label>
+                    <div class="renewalCurrent__Cell renewalPremium__Row" data-index="0" hidden>
+                        <label class="renewalCurrent__Choice"><input type="checkbox" class="currentInsurer__Check" data-index="0"> Actual</label>
+                        <input class="previousPremium__Input" inputmode="decimal" data-index="0" placeholder="Prima anterior" hidden>
+                    </div>
+                    <div class="renewalCurrent__Cell renewalPremium__Row" data-index="1" hidden>
+                        <label class="renewalCurrent__Choice"><input type="checkbox" class="currentInsurer__Check" data-index="1"> Actual</label>
+                        <input class="previousPremium__Input" inputmode="decimal" data-index="1" placeholder="Prima anterior" hidden>
+                    </div>
+                    <div class="renewalCurrent__Cell renewalPremium__Row" data-index="2" hidden>
+                        <label class="renewalCurrent__Choice"><input type="checkbox" class="currentInsurer__Check" data-index="2"> Actual</label>
+                        <input class="previousPremium__Input" inputmode="decimal" data-index="2" placeholder="Prima anterior" hidden>
+                    </div>
+                    <div class="renewalCurrent__Cell renewalPremium__Row" data-index="3" hidden>
+                        <label class="renewalCurrent__Choice"><input type="checkbox" class="currentInsurer__Check" data-index="3"> Actual</label>
+                        <input class="previousPremium__Input" inputmode="decimal" data-index="3" placeholder="Prima anterior" hidden>
+                    </div>
+                    <div class="renewalCurrent__Cell renewalPremium__Row" data-index="4" hidden>
+                        <label class="renewalCurrent__Choice"><input type="checkbox" class="currentInsurer__Check" data-index="4"> Actual</label>
+                        <input class="previousPremium__Input" inputmode="decimal" data-index="4" placeholder="Prima anterior" hidden>
+                    </div>
+                    <div class="renewalCurrent__Cell renewalPremium__Row" data-index="5" hidden>
+                        <label class="renewalCurrent__Choice"><input type="checkbox" class="currentInsurer__Check" data-index="5"> Actual</label>
+                        <input class="previousPremium__Input" inputmode="decimal" data-index="5" placeholder="Prima anterior" hidden>
+                    </div>
 
                     <label class="price__Label">Otras formas<br>de pago</label>
 
@@ -192,16 +228,16 @@
                         <label class="payment__Check"><input type="checkbox" class="payment__Mode" data-method="mensual"> Mensual</label>
                         <div class="payment__Breakdown oculto" data-method="semestral">
                             <span>Semestral</span>
-                            <input class="payment__Total" data-method="semestral" placeholder="Total">
-                            <input class="payment__First" data-method="semestral" placeholder="1er pago">
-                            <input class="payment__Next" data-method="semestral" placeholder="Segundo pago">
+                            <input class="payment__Total" inputmode="decimal" data-method="semestral" placeholder="Total">
+                            <input class="payment__First" inputmode="decimal" data-method="semestral" placeholder="1er pago">
+                            <input class="payment__Next" inputmode="decimal" data-method="semestral" placeholder="Segundo pago">
                             <em>Segundo pago <small>a los 6 meses</small></em>
                         </div>
                         <div class="payment__Breakdown oculto" data-method="mensual">
                             <span>Mensual</span>
-                            <input class="payment__Total" data-method="mensual" placeholder="Total">
-                            <input class="payment__First" data-method="mensual" placeholder="1er pago">
-                            <input class="payment__Next" data-method="mensual" placeholder="Pago mensual">
+                            <input class="payment__Total" inputmode="decimal" data-method="mensual" placeholder="Total">
+                            <input class="payment__First" inputmode="decimal" data-method="mensual" placeholder="1er pago">
+                            <input class="payment__Next" inputmode="decimal" data-method="mensual" placeholder="Pago mensual">
                             <em>Pago mensual</em>
                         </div>
                     </div>
@@ -213,23 +249,23 @@
                         <label class="payment__Check payment__MonthlyOption"><input type="checkbox" class="payment__Mode" data-method="mensual"> Mensual</label>
                         <div class="payment__Breakdown oculto" data-method="semestral">
                             <span>Semestral</span>
-                            <input class="payment__Total" data-method="semestral" placeholder="Total">
-                            <input class="payment__First" data-method="semestral" placeholder="1er pago">
-                            <input class="payment__Next" data-method="semestral" placeholder="Segundo pago">
+                            <input class="payment__Total" inputmode="decimal" data-method="semestral" placeholder="Total">
+                            <input class="payment__First" inputmode="decimal" data-method="semestral" placeholder="1er pago">
+                            <input class="payment__Next" inputmode="decimal" data-method="semestral" placeholder="Segundo pago">
                             <em>Segundo pago <small>a los 6 meses</small></em>
                         </div>
                         <div class="payment__Breakdown oculto" data-method="trimestral">
                             <span>Trimestral</span>
-                            <input class="payment__Total" data-method="trimestral" placeholder="Total">
-                            <input class="payment__First" data-method="trimestral" placeholder="1er pago">
-                            <input class="payment__Next" data-method="trimestral" placeholder="3 pagos mas">
+                            <input class="payment__Total" inputmode="decimal" data-method="trimestral" placeholder="Total">
+                            <input class="payment__First" inputmode="decimal" data-method="trimestral" placeholder="1er pago">
+                            <input class="payment__Next" inputmode="decimal" data-method="trimestral" placeholder="3 pagos mas">
                             <em>3 pagos mas <small>c/ 3 meses</small></em>
                         </div>
                         <div class="payment__Breakdown oculto" data-method="mensual">
                             <span>Mensual</span>
-                            <input class="payment__Total" data-method="mensual" placeholder="Total">
-                            <input class="payment__First" data-method="mensual" placeholder="1er pago">
-                            <input class="payment__Next" data-method="mensual" placeholder="Pago mensual">
+                            <input class="payment__Total" inputmode="decimal" data-method="mensual" placeholder="Total">
+                            <input class="payment__First" inputmode="decimal" data-method="mensual" placeholder="1er pago">
+                            <input class="payment__Next" inputmode="decimal" data-method="mensual" placeholder="Pago mensual">
                             <em>Pago mensual</em>
                         </div>
                     </div>
@@ -241,23 +277,23 @@
                         <label class="payment__Check payment__MonthlyOption"><input type="checkbox" class="payment__Mode" data-method="mensual"> Mensual</label>
                         <div class="payment__Breakdown oculto" data-method="semestral">
                             <span>Semestral</span>
-                            <input class="payment__Total" data-method="semestral" placeholder="Total">
-                            <input class="payment__First" data-method="semestral" placeholder="1er pago">
-                            <input class="payment__Next" data-method="semestral" placeholder="Segundo pago">
+                            <input class="payment__Total" inputmode="decimal" data-method="semestral" placeholder="Total">
+                            <input class="payment__First" inputmode="decimal" data-method="semestral" placeholder="1er pago">
+                            <input class="payment__Next" inputmode="decimal" data-method="semestral" placeholder="Segundo pago">
                             <em>Segundo pago <small>a los 6 meses</small></em>
                         </div>
                         <div class="payment__Breakdown oculto" data-method="trimestral">
                             <span>Trimestral</span>
-                            <input class="payment__Total" data-method="trimestral" placeholder="Total">
-                            <input class="payment__First" data-method="trimestral" placeholder="1er pago">
-                            <input class="payment__Next" data-method="trimestral" placeholder="3 pagos mas">
+                            <input class="payment__Total" inputmode="decimal" data-method="trimestral" placeholder="Total">
+                            <input class="payment__First" inputmode="decimal" data-method="trimestral" placeholder="1er pago">
+                            <input class="payment__Next" inputmode="decimal" data-method="trimestral" placeholder="3 pagos mas">
                             <em>3 pagos mas <small>c/ 3 meses</small></em>
                         </div>
                         <div class="payment__Breakdown oculto" data-method="mensual">
                             <span>Mensual</span>
-                            <input class="payment__Total" data-method="mensual" placeholder="Total">
-                            <input class="payment__First" data-method="mensual" placeholder="1er pago">
-                            <input class="payment__Next" data-method="mensual" placeholder="Pago mensual">
+                            <input class="payment__Total" inputmode="decimal" data-method="mensual" placeholder="Total">
+                            <input class="payment__First" inputmode="decimal" data-method="mensual" placeholder="1er pago">
+                            <input class="payment__Next" inputmode="decimal" data-method="mensual" placeholder="Pago mensual">
                             <em>Pago mensual</em>
                         </div>
                     </div>
@@ -269,44 +305,34 @@
                         <label class="payment__Check payment__MonthlyOption"><input type="checkbox" class="payment__Mode" data-method="mensual"> Mensual</label>
                         <div class="payment__Breakdown oculto" data-method="semestral">
                             <span>Semestral</span>
-                            <input class="payment__Total" data-method="semestral" placeholder="Total">
-                            <input class="payment__First" data-method="semestral" placeholder="1er pago">
-                            <input class="payment__Next" data-method="semestral" placeholder="Segundo pago">
+                            <input class="payment__Total" inputmode="decimal" data-method="semestral" placeholder="Total">
+                            <input class="payment__First" inputmode="decimal" data-method="semestral" placeholder="1er pago">
+                            <input class="payment__Next" inputmode="decimal" data-method="semestral" placeholder="Segundo pago">
                             <em>Segundo pago <small>a los 6 meses</small></em>
                         </div>
                         <div class="payment__Breakdown oculto" data-method="trimestral">
                             <span>Trimestral</span>
-                            <input class="payment__Total" data-method="trimestral" placeholder="Total">
-                            <input class="payment__First" data-method="trimestral" placeholder="1er pago">
-                            <input class="payment__Next" data-method="trimestral" placeholder="3 pagos mas">
+                            <input class="payment__Total" inputmode="decimal" data-method="trimestral" placeholder="Total">
+                            <input class="payment__First" inputmode="decimal" data-method="trimestral" placeholder="1er pago">
+                            <input class="payment__Next" inputmode="decimal" data-method="trimestral" placeholder="3 pagos mas">
                             <em>3 pagos mas <small>c/ 3 meses</small></em>
                         </div>
                         <div class="payment__Breakdown oculto" data-method="mensual">
                             <span>Mensual</span>
-                            <input class="payment__Total" data-method="mensual" placeholder="Total">
-                            <input class="payment__First" data-method="mensual" placeholder="1er pago">
-                            <input class="payment__Next" data-method="mensual" placeholder="Pago mensual">
+                            <input class="payment__Total" inputmode="decimal" data-method="mensual" placeholder="Total">
+                            <input class="payment__First" inputmode="decimal" data-method="mensual" placeholder="1er pago">
+                            <input class="payment__Next" inputmode="decimal" data-method="mensual" placeholder="Pago mensual">
                             <em>Pago mensual</em>
                         </div>
                     </div>
 
                     <div class="payment__Control" data-index="4">
                         <label class="payment__Check payment__Check--base"><input type="checkbox" class="payment__Annual" checked disabled> Anual</label>
-                        <label class="payment__Check"><input type="checkbox" class="payment__Mode" data-method="semestral"> Semestral</label>
-                        <label class="payment__Check payment__MonthlyOption"><input type="checkbox" class="payment__Mode" data-method="mensual"> Mensual</label>
+                        <label class="payment__Check"><input type="checkbox" class="payment__Mode" data-method="semestral"> Vigencia semestral</label>
                         <div class="payment__Breakdown oculto" data-method="semestral">
-                            <span>Semestral</span>
-                            <input class="payment__Total" data-method="semestral" placeholder="Total">
-                            <input class="payment__First" data-method="semestral" placeholder="1er pago">
-                            <input class="payment__Next" data-method="semestral" placeholder="Segundo pago">
-                            <em>Segundo pago <small>a los 6 meses</small></em>
-                        </div>
-                        <div class="payment__Breakdown oculto" data-method="mensual">
-                            <span>Mensual</span>
-                            <input class="payment__Total" data-method="mensual" placeholder="Total">
-                            <input class="payment__First" data-method="mensual" placeholder="1er pago">
-                            <input class="payment__Next" data-method="mensual" placeholder="Pago mensual">
-                            <em>Pago mensual</em>
+                            <span>Vigencia semestral</span>
+                            <input class="payment__Total" inputmode="decimal" data-method="semestral" placeholder="Prima de vigencia">
+                            <em>Vigencia de póliza de 6 meses<small>Al término corresponde renovación</small></em>
                         </div>
                     </div>
 
@@ -317,23 +343,23 @@
                         <label class="payment__Check payment__MonthlyOption"><input type="checkbox" class="payment__Mode" data-method="mensual"> Mensual</label>
                         <div class="payment__Breakdown oculto" data-method="semestral">
                             <span>Semestral</span>
-                            <input class="payment__Total" data-method="semestral" placeholder="Total">
-                            <input class="payment__First" data-method="semestral" placeholder="1er pago">
-                            <input class="payment__Next" data-method="semestral" placeholder="Segundo pago">
+                            <input class="payment__Total" inputmode="decimal" data-method="semestral" placeholder="Total">
+                            <input class="payment__First" inputmode="decimal" data-method="semestral" placeholder="1er pago">
+                            <input class="payment__Next" inputmode="decimal" data-method="semestral" placeholder="Segundo pago">
                             <em>Segundo pago <small>a los 6 meses</small></em>
                         </div>
                         <div class="payment__Breakdown oculto" data-method="trimestral">
                             <span>Trimestral</span>
-                            <input class="payment__Total" data-method="trimestral" placeholder="Total">
-                            <input class="payment__First" data-method="trimestral" placeholder="1er pago">
-                            <input class="payment__Next" data-method="trimestral" placeholder="3 pagos mas">
+                            <input class="payment__Total" inputmode="decimal" data-method="trimestral" placeholder="Total">
+                            <input class="payment__First" inputmode="decimal" data-method="trimestral" placeholder="1er pago">
+                            <input class="payment__Next" inputmode="decimal" data-method="trimestral" placeholder="3 pagos mas">
                             <em>3 pagos mas <small>c/ 3 meses</small></em>
                         </div>
                         <div class="payment__Breakdown oculto" data-method="mensual">
                             <span>Mensual</span>
-                            <input class="payment__Total" data-method="mensual" placeholder="Total">
-                            <input class="payment__First" data-method="mensual" placeholder="1er pago">
-                            <input class="payment__Next" data-method="mensual" placeholder="Pago mensual">
+                            <input class="payment__Total" inputmode="decimal" data-method="mensual" placeholder="Total">
+                            <input class="payment__First" inputmode="decimal" data-method="mensual" placeholder="1er pago">
+                            <input class="payment__Next" inputmode="decimal" data-method="mensual" placeholder="Pago mensual">
                             <em>Pago mensual</em>
                         </div>
                     </div>
@@ -361,8 +387,8 @@
                     <div class="coverage__SubHead">Suma asegurada</div>
                     <div class="coverage__SubHead">Deducible</div>
 
-                    <label class="deducible__Label rowDm">Daños Materiales</label>
-                    <div class="coverage__Cell rowDm">
+                    <label class="deducible__Label rowSuma">Tipo de suma asegurada</label>
+                    <div class="coverage__Cell rowSuma">
                         <select id="smaAXA" class="sumaSelect" data-index="0">
                             <option>Seleccione</option>
                             <option>Valor Factura</option>
@@ -372,16 +398,8 @@
                         </select>
                         <input id="valorAXA" class="valorInput" data-index="0" placeholder="Valor">
                     </div>
-                    <select id="dmAXA" class="coverage__Input rowDm">
-                        <option>Seleccione DM</option>
-                        <option>3%</option>
-                        <option>5%</option>
-                        <option>7%</option>
-                        <option>10%</option>
-                        <option>15%</option>
-                        <option>20%</option>
-                    </select>
-                    <div class="coverage__Cell rowDm">
+                    <div class="coverage__Spacer rowSuma"></div>
+                    <div class="coverage__Cell rowSuma">
                         <select id="smaGNP" class="sumaSelect" data-index="1">
                             <option>Seleccione</option>
                             <option>Valor Factura</option>
@@ -391,8 +409,8 @@
                         </select>
                         <input id="valorGNP" class="valorInput" data-index="1" placeholder="Valor">
                     </div>
-                    <input class="coverage__Input dm__Input rowDm" placeholder="Deducible DM">
-                    <div class="coverage__Cell rowDm">
+                    <div class="coverage__Spacer rowSuma"></div>
+                    <div class="coverage__Cell rowSuma">
                         <select id="smaQual" class="sumaSelect" data-index="2">
                             <option>Seleccione</option>
                             <option>Valor Factura</option>
@@ -401,8 +419,8 @@
                         </select>
                         <input id="valorQua" class="valorInput" data-index="2" placeholder="Valor">
                     </div>
-                    <input class="coverage__Input dm__Input rowDm" placeholder="Deducible DM">
-                    <div class="coverage__Cell rowDm">
+                    <div class="coverage__Spacer rowSuma"></div>
+                    <div class="coverage__Cell rowSuma">
                         <select id="smaBanorte" class="sumaSelect" data-index="3">
                             <option>Seleccione</option>
                             <option>Valor Factura</option>
@@ -411,8 +429,8 @@
                         </select>
                         <input id="valorBanorte" class="valorInput" data-index="3" placeholder="Valor">
                     </div>
-                    <input class="coverage__Input dm__Input rowDm" placeholder="Deducible DM">
-                    <div class="coverage__Cell rowDm">
+                    <div class="coverage__Spacer rowSuma"></div>
+                    <div class="coverage__Cell rowSuma">
                         <select id="smaSPT" class="sumaSelect" data-index="4">
                             <option>Seleccione</option>
                             <option>Valor Factura</option>
@@ -421,8 +439,8 @@
                         </select>
                         <input id="valorSPT" class="valorInput" data-index="4" placeholder="Valor">
                     </div>
-                    <input class="coverage__Input dm__Input rowDm" placeholder="Deducible DM">
-                    <div class="coverage__Cell rowDm">
+                    <div class="coverage__Spacer rowSuma"></div>
+                    <div class="coverage__Cell rowSuma">
                         <select id="smaLatino" class="sumaSelect" data-index="5">
                             <option>Seleccione</option>
                             <option>Valor Factura</option>
@@ -431,18 +449,25 @@
                         </select>
                         <input id="valorLatino" class="valorInput" data-index="5" placeholder="Valor">
                     </div>
+                    <div class="coverage__Spacer rowSuma"></div>
+
+                    <label class="deducible__Label rowDm">Daños Materiales</label>
+                    <input class="coverage__Input sumaDm__Input rowDm" readonly placeholder="Suma DM">
+                    <input id="dmAXA" class="coverage__Input dm__Input rowDm" placeholder="Deducible DM">
+                    <input class="coverage__Input sumaDm__Input rowDm" readonly placeholder="Suma DM">
+                    <input class="coverage__Input dm__Input rowDm" placeholder="Deducible DM">
+                    <input class="coverage__Input sumaDm__Input rowDm" readonly placeholder="Suma DM">
+                    <input class="coverage__Input dm__Input rowDm" placeholder="Deducible DM">
+                    <input class="coverage__Input sumaDm__Input rowDm" readonly placeholder="Suma DM">
+                    <input class="coverage__Input dm__Input rowDm" placeholder="Deducible DM">
+                    <input class="coverage__Input sumaDm__Input rowDm" readonly placeholder="Suma DM">
+                    <input class="coverage__Input dm__Input rowDm" placeholder="Deducible DM">
+                    <input class="coverage__Input sumaDm__Input rowDm" readonly placeholder="Suma DM">
                     <input class="coverage__Input dm__Input rowDm" placeholder="Deducible DM">
 
                     <label class="deducible__Label rowRobo">Robo Total</label>
                     <input class="coverage__Input sumaRt__Input rowRobo" readonly placeholder="Suma Robo">
-                    <select id="rbAXA" class="coverage__Input rowRobo">
-                        <option>Seleccione RT</option>
-                        <option>5%</option>
-                        <option>7%</option>
-                        <option>10%</option>
-                        <option>15%</option>
-                        <option>20%</option>
-                    </select>
+                    <input id="rbAXA" class="coverage__Input rb__Input rowRobo" placeholder="Deducible RT">
                     <input class="coverage__Input sumaRt__Input rowRobo" readonly placeholder="Suma Robo">
                     <input class="coverage__Input rb__Input rowRobo" placeholder="Deducible RT">
                     <input class="coverage__Input sumaRt__Input rowRobo" readonly placeholder="Suma Robo">
@@ -531,6 +556,9 @@
                         <option>$100,000</option>
                         <option>$150,000</option>
                         <option>$200,000</option>
+                        <option>$300,000</option>
+                        <option>$500,000</option>
+                        <option>$600,000</option>
                     </select>
                     <input class="coverage__Input acDed__Input">
                     <select class="coverage__Input ac__Input">
@@ -539,6 +567,9 @@
                         <option>$100,000</option>
                         <option>$150,000</option>
                         <option>$200,000</option>
+                        <option>$300,000</option>
+                        <option>$500,000</option>
+                        <option>$600,000</option>
                     </select>
                     <input class="coverage__Input acDed__Input">
                     <select class="coverage__Input ac__Input">
@@ -547,6 +578,13 @@
                         <option>$100,000</option>
                         <option>$150,000</option>
                         <option>$200,000</option>
+                        <option>$300,000</option>
+                        <option>$500,000</option>
+                        <option>$600,000</option>
+                        <option>$700,000</option>
+                        <option>$800,000</option>
+                        <option>$900,000</option>
+                        <option>$1,000,000</option>
                     </select>
                     <input class="coverage__Input acDed__Input">
                     <select class="coverage__Input ac__Input">
@@ -555,6 +593,9 @@
                         <option>$100,000</option>
                         <option>$150,000</option>
                         <option>$200,000</option>
+                        <option>$300,000</option>
+                        <option>$500,000</option>
+                        <option>$600,000</option>
                     </select>
                     <input class="coverage__Input acDed__Input">
                     <select class="coverage__Input ac__Input">
@@ -563,6 +604,7 @@
                         <option>$100,000</option>
                         <option>$150,000</option>
                         <option>$200,000</option>
+                        
                     </select>
                     <input class="coverage__Input acDed__Input">
                     <select class="coverage__Input ac__Input">
