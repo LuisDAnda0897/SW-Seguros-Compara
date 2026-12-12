@@ -550,7 +550,7 @@ async function generateFleetCostPNG() {
     ctx.fillText("VEHÍCULO", margin + 18, headerY + 46);
     selected.forEach((insurer, index) => {
         const x = margin + vehicleWidth + (index * insurerWidth);
-        const accent = index % 2 === 0 ? "#003180" : "#c1945d";
+        const accent = index % 2 === 0 ? "#003180" : "#5b7083";
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(x, headerY, insurerWidth, headerHeight);
         ctx.strokeStyle = "#d9e2ec";
@@ -583,7 +583,7 @@ async function generateFleetCostPNG() {
         selected.forEach((insurer, index) => {
             const x = margin + vehicleWidth + (index * insurerWidth);
             const isBest = values[index] === minimum;
-            ctx.fillStyle = isBest ? "#e2f7ea" : index % 2 === 0 ? "#f8fbff" : "#fffaf0";
+            ctx.fillStyle = isBest ? "#e2f7ea" : index % 2 === 0 ? "#f8fbff" : "#f3f6f8";
             ctx.fillRect(x + 1, y + 1, insurerWidth - 2, rowHeight - 2);
             ctx.strokeStyle = "#d9e2ec";
             ctx.strokeRect(x, y, insurerWidth, rowHeight);
