@@ -880,6 +880,7 @@ function agregarFilaPares(body, nombre, seleccionadas, sumaSelector, dedSelector
 
 function validarFormularioPDF() {
     const faltantes = [];
+    const soloCostos = document.getElementById("comparacionCostosUnicamente")?.checked === true;
 
     const clientName = document.getElementById("clientName");
     const clientBdy = document.getElementById("clientBdy");
@@ -902,18 +903,20 @@ function validarFormularioPDF() {
         });
     }
 
-    if (!clientBdy || !clientBdy.value) {
-        faltantes.push({
-            nombre: "Fecha de nacimiento",
-            elemento: clientBdy
-        });
-    }
+    if (!soloCostos) {
+        if (!clientBdy || !clientBdy.value) {
+            faltantes.push({
+                nombre: "Fecha de nacimiento",
+                elemento: clientBdy
+            });
+        }
 
-    if (!clientCP || !clientCP.value.trim()) {
-        faltantes.push({
-            nombre: "Código postal",
-            elemento: clientCP
-        });
+        if (!clientCP || !clientCP.value.trim()) {
+            faltantes.push({
+                nombre: "Código postal",
+                elemento: clientCP
+            });
+        }
     }
 
     if (!unitYear || !unitYear.value.trim()) {
@@ -944,11 +947,13 @@ function validarFormularioPDF() {
         });
     }
 
-    if (!femenino?.checked && !masculino?.checked) {
-        faltantes.push({
-            nombre: "Sexo del cliente",
-            elemento: femenino || masculino
-        });
+    if (!soloCostos) {
+        if (!femenino?.checked && !masculino?.checked) {
+            faltantes.push({
+                nombre: "Sexo del cliente",
+                elemento: femenino || masculino
+            });
+        }
     }
 
     const planes = [
@@ -989,7 +994,6 @@ function validarFormularioPDF() {
     }
 
     const seleccionadas = obtenerAseguradorasSeleccionadas();
-    const soloCostos = document.getElementById("comparacionCostosUnicamente")?.checked === true;
 
     if (seleccionadas.length === 0) {
         faltantes.push({
