@@ -94,7 +94,7 @@
             </div>
         </section>
 
-        <section class="fleetSection">
+        <section class="fleetSection" id="fleetCoverageSection">
             <div class="fleetSection__Header">
                 <div>
                     <h2>Coberturas comunes</h2>
@@ -122,6 +122,10 @@
         </section>
 
         <div class="fleetActions">
+            <label class="fleetCostOnlyOption" for="fleetCostOnly">
+                <input type="checkbox" id="fleetCostOnly">
+                Sólo comparar costos
+            </label>
             <button id="generateFleetPDF" class="pdf__Button" type="button">Generar PDF de flotilla</button>
             <button id="clearFleet" class="clear__Button" type="button">Limpiar todo</button>
         </div>

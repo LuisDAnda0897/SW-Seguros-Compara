@@ -215,7 +215,7 @@ function renderVehicleTable() {
     `).join("");
 
     empty.hidden = fleetVehicles.length > 0;
-    table.hidden = fleetVehicles.length === 0 || selected.length === 0;
+    table.hidden = fleetVehicles.length === 0;
     if (selected.length === 0) empty.textContent = "Selecciona al menos una aseguradora para comenzar.";
     else empty.textContent = fleetVehicles.length ? "" : "Agrega el primer auto para comenzar la cotización.";
 
@@ -376,8 +376,10 @@ function addFleetVehicle() {
 
 function validateFleet() {
     const missing = [];
+    const fleetCostOnly = document.getElementById("fleetCostOnly")?.checked === true;
     if (!document.getElementById("fleetClientName").value.trim()) missing.push("Nombre o empresa");
-    if (!document.getElementById("fleetClientBdy").value) missing.push("fecha de nacimiento");
+    if (!fleetCostOnly && !document.getElementById("fleetClientBdy").value) missing.push("fecha de nacimiento");
+    if (!fleetCostOnly && !document.getElementById("fleetClientCP").value.trim()) missing.push("código postal");
     if (!document.getElementById("fleetAgent").value) missing.push("Agente");
     if (!document.getElementById("fleetPlan").value) missing.push("plan");
     if (!document.getElementById("fleetCoverage").value) missing.push("cobertura");
@@ -390,7 +392,7 @@ function validateFleet() {
         if (!vehicle.description.trim()) missing.push(`descripción del auto ${index + 1}`);
         selected.forEach((insurer) => {
             if (!String(vehicle.costs[insurer.name] || "").trim()) missing.push(`costo de ${insurer.name} en auto ${index + 1}`);
-            if (isCustomFleetSum(fleetSumTypes[insurer.name]) && !getFleetVehicleSumAmount(vehicle.id, insurer.name).trim()) {
+            if (!fleetCostOnly && isCustomFleetSum(fleetSumTypes[insurer.name]) && !getFleetVehicleSumAmount(vehicle.id, insurer.name).trim()) {
                 missing.push(`valor asegurado de ${insurer.name} en auto ${index + 1}`);
             }
         });
@@ -431,8 +433,183 @@ function drawPdfImage(doc, image, x, y, maxWidth, maxHeight) {
     doc.addImage(image.data, "PNG", x + (maxWidth - width) / 2, y + (maxHeight - height) / 2, width, height);
 }
 
+function loadCanvasImage(data) {
+    return new Promise((resolve) => {
+        if (!data) {
+            resolve(null);
+            return;
+        }
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => resolve(null);
+        image.src = data;
+    });
+}
+
+function drawCanvasImage(ctx, image, x, y, maxWidth, maxHeight) {
+    if (!image) return;
+    const ratio = image.naturalWidth / image.naturalHeight;
+    let width = maxWidth;
+    let height = width / ratio;
+    if (height > maxHeight) {
+        height = maxHeight;
+        width = height * ratio;
+    }
+    ctx.drawImage(image, x + (maxWidth - width) / 2, y + (maxHeight - height) / 2, width, height);
+}
+
+function roundedCanvasRect(ctx, x, y, width, height, radius) {
+    const r = Math.min(radius, width / 2, height / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + width, y, x + width, y + height, r);
+    ctx.arcTo(x + width, y + height, x, y + height, r);
+    ctx.arcTo(x, y + height, x, y, r);
+    ctx.arcTo(x, y, x + width, y, r);
+    ctx.closePath();
+}
+
+function downloadFleetPNG(canvas, filename) {
+    return new Promise((resolve) => {
+        canvas.toBlob((blob) => {
+            if (!blob) {
+                resolve();
+                return;
+            }
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = filename;
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+            resolve();
+        }, "image/png");
+    });
+}
+
+async function generateFleetCostPNG() {
+    const selected = selectedFleetInsurers();
+    const canvas = document.createElement("canvas");
+    canvas.width = 1600;
+    canvas.height = Math.max(900, 430 + fleetVehicles.length * 98);
+    const ctx = canvas.getContext("2d");
+    const margin = 70;
+    const tableWidth = canvas.width - (margin * 2);
+    const vehicleWidth = 360;
+    const insurerWidth = (tableWidth - vehicleWidth) / selected.length;
+
+    ctx.fillStyle = "#f4f6f8";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#1b5591";
+    ctx.fillRect(0, 0, canvas.width, 190);
+
+    const logoData = await loadPdfImage("SW blanca PNG.png");
+    drawCanvasImage(ctx, await loadCanvasImage(logoData?.data), 70, 22, 150, 145);
+    const insurerLogos = {};
+    for (const insurer of selected) {
+        const data = await loadPdfImage(insurer.logo);
+        insurerLogos[insurer.name] = await loadCanvasImage(data?.data);
+    }
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "700 46px Arial";
+    ctx.fillText("Comparación de costos", 255, 82);
+    ctx.font = "400 24px Arial";
+    ctx.fillStyle = "#dbeafe";
+    ctx.fillText("Cotización de flotilla", 259, 122);
+    ctx.font = "700 20px Arial";
+    ctx.fillText(document.getElementById("fleetDate").textContent || "", 1310, 82);
+
+    roundedCanvasRect(ctx, margin, 220, tableWidth, 100, 16);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+    ctx.fillStyle = "#64748b";
+    ctx.font = "700 16px Arial";
+    ctx.fillText("CLIENTE", 100, 252);
+    ctx.fillText("PLAN", 560, 252);
+    ctx.fillText("COBERTURA", 800, 252);
+    ctx.fillText("AGENTE", 1080, 252);
+    ctx.fillText("AUTOS", 1375, 252);
+    ctx.fillStyle = "#1f2937";
+    ctx.font = "700 23px Arial";
+    ctx.fillText(document.getElementById("fleetClientName").value || "-", 100, 287, 400);
+    ctx.fillText(document.getElementById("fleetPlan").value || "-", 560, 287);
+    ctx.fillText(document.getElementById("fleetCoverage").value || "-", 800, 287, 230);
+    ctx.fillText(document.getElementById("fleetAgent").value || "-", 1080, 287, 250);
+    ctx.fillText(String(fleetVehicles.length), 1385, 287);
+
+    ctx.fillStyle = "#15558c";
+    ctx.font = "700 22px Arial";
+    ctx.fillText("Costos anuales por vehículo", margin, 365);
+
+    const headerY = 390;
+    const headerHeight = 82;
+    const rowHeight = 78;
+    ctx.fillStyle = "#003180";
+    ctx.fillRect(margin, headerY, vehicleWidth, headerHeight);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "700 17px Arial";
+    ctx.fillText("VEHÍCULO", margin + 18, headerY + 46);
+    selected.forEach((insurer, index) => {
+        const x = margin + vehicleWidth + (index * insurerWidth);
+        const accent = index % 2 === 0 ? "#003180" : "#c1945d";
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(x, headerY, insurerWidth, headerHeight);
+        ctx.strokeStyle = "#d9e2ec";
+        ctx.strokeRect(x, headerY, insurerWidth, headerHeight);
+        ctx.fillStyle = accent;
+        ctx.fillRect(x, headerY, insurerWidth, 7);
+        drawCanvasImage(ctx, insurerLogos[insurer.name], x + 12, headerY + 13, insurerWidth - 24, 42);
+        ctx.fillStyle = "#334155";
+        ctx.font = "700 14px Arial";
+        ctx.textAlign = "center";
+        ctx.fillText(insurer.name.toUpperCase(), x + insurerWidth / 2, headerY + 72, insurerWidth - 24);
+    });
+    ctx.textAlign = "left";
+
+    for (let rowIndex = 0; rowIndex < fleetVehicles.length; rowIndex += 1) {
+        const vehicle = fleetVehicles[rowIndex];
+        const y = headerY + headerHeight + (rowIndex * rowHeight);
+        const values = selected.map((insurer) => Number(String(vehicle.costs[insurer.name] || "").replace(/[^0-9.]/g, "")) || Infinity);
+        const minimum = Math.min(...values);
+        ctx.fillStyle = rowIndex % 2 === 0 ? "#ffffff" : "#f8fbff";
+        ctx.fillRect(margin, y, tableWidth, rowHeight);
+        ctx.strokeStyle = "#d9e2ec";
+        ctx.strokeRect(margin, y, tableWidth, rowHeight);
+        ctx.fillStyle = "#15558c";
+        ctx.font = "700 17px Arial";
+        ctx.fillText(`AUTO ${rowIndex + 1}`, margin + 18, y + 29);
+        ctx.fillStyle = "#64748b";
+        ctx.font = "400 15px Arial";
+        ctx.fillText(`${vehicle.year} ${vehicle.description}`.trim() || "Sin descripción", margin + 18, y + 53, vehicleWidth - 35);
+        selected.forEach((insurer, index) => {
+            const x = margin + vehicleWidth + (index * insurerWidth);
+            const isBest = values[index] === minimum;
+            ctx.fillStyle = isBest ? "#e2f7ea" : index % 2 === 0 ? "#f8fbff" : "#fffaf0";
+            ctx.fillRect(x + 1, y + 1, insurerWidth - 2, rowHeight - 2);
+            ctx.strokeStyle = "#d9e2ec";
+            ctx.strokeRect(x, y, insurerWidth, rowHeight);
+            ctx.fillStyle = isBest ? "#146c35" : "#15558c";
+            ctx.font = "700 22px Arial";
+            ctx.textAlign = "center";
+            ctx.fillText(money(vehicle.costs[insurer.name]), x + insurerWidth / 2, y + 43, insurerWidth - 24);
+        });
+        ctx.textAlign = "left";
+    }
+
+    ctx.fillStyle = "#64748b";
+    ctx.font = "400 16px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("Comparativa preparada por Swartz Seguros y Contabilidad", canvas.width / 2, canvas.height - 28);
+    ctx.textAlign = "left";
+    const filename = document.getElementById("fleetClientName").value.trim().toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "") || "cliente";
+    await downloadFleetPNG(canvas, `comparativa-costos-flotilla-${filename}.png`);
+}
+
 async function generateFleetPDF() {
     if (!validateFleet()) return;
+    if (document.getElementById("fleetCostOnly")?.checked) {
+        await generateFleetCostPNG();
+        return;
+    }
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "letter" });
     const selected = selectedFleetInsurers();
@@ -658,6 +835,9 @@ function clearFleet() {
     document.getElementById("fleetPlan").value = "";
     document.getElementById("fleetCoverage").value = "";
     document.querySelectorAll(".fleetInsurer__Check").forEach((check) => { check.checked = false; });
+    document.getElementById("fleetCostOnly").checked = false;
+    document.querySelector("main")?.classList.remove("fleetCostOnlyMode");
+    document.getElementById("generateFleetPDF").textContent = "Generar PDF de flotilla";
     renderAllTables();
 }
 
@@ -676,3 +856,9 @@ document.getElementById("addFleetVehicle").addEventListener("click", addFleetVeh
 document.getElementById("addFleetCoverage").addEventListener("click", addFleetCoverage);
 document.getElementById("generateFleetPDF").addEventListener("click", generateFleetPDF);
 document.getElementById("clearFleet").addEventListener("click", clearFleet);
+document.getElementById("fleetCostOnly").addEventListener("change", (event) => {
+    document.querySelector("main")?.classList.toggle("fleetCostOnlyMode", event.target.checked);
+    document.getElementById("generateFleetPDF").textContent = event.target.checked
+        ? "Descargar PNG de costos"
+        : "Generar PDF de flotilla";
+});

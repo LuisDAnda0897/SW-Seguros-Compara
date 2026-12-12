@@ -724,6 +724,8 @@ function descargarCanvasPNG(canvas, nombreArchivo) {
 
 async function generarComparativaCostosPNG() {
     const seleccionadas = obtenerAseguradorasSeleccionadas();
+    const esRenovacion = document.getElementById("comparisonType")?.value === "renovacion";
+    const aseguradoraActual = esRenovacion ? obtenerAseguradoraActualPDF() : null;
     const costosTodos = Array.from(document.querySelectorAll(".price__Input"));
     const costosSinFormato = seleccionadas.map((aseguradora) => costosTodos[aseguradora.index]?.value || "-");
     const preciosNumericos = costosSinFormato.map(convertirPrecio);
@@ -731,9 +733,10 @@ async function generarComparativaCostosPNG() {
     const formasPago = seleccionadas.map((aseguradora) => obtenerFormasPagoDisponibles(aseguradora.index));
     const columnas = seleccionadas.length <= 2 ? seleccionadas.length : seleccionadas.length === 4 ? 2 : 3;
     const filas = Math.ceil(seleccionadas.length / columnas);
+    const altoTarjeta = esRenovacion ? 295 : 255;
     const canvas = document.createElement("canvas");
     canvas.width = 1600;
-    canvas.height = Math.max(900, 390 + filas * 290);
+    canvas.height = Math.max(900, 390 + filas * (altoTarjeta + 35));
     const ctx = canvas.getContext("2d");
 
     ctx.fillStyle = "#f4f6f8";
@@ -749,6 +752,9 @@ async function generarComparativaCostosPNG() {
     ctx.font = "400 24px Arial";
     ctx.fillStyle = "#dbeafe";
     ctx.fillText("Cotización de seguro de auto", 259, 132);
+    ctx.fillStyle = esRenovacion ? "#fbd38d" : "#dbeafe";
+    ctx.font = "700 18px Arial";
+    ctx.fillText(esRenovacion ? "RENOVACIÓN DE PÓLIZA" : "PÓLIZA NUEVA", 259, 165);
     ctx.font = "700 22px Arial";
     ctx.fillText(fechaCoti.textContent || "", 1310, 92);
 
@@ -778,7 +784,6 @@ async function generarComparativaCostosPNG() {
     const margen = 70;
     const separacion = 24;
     const anchoTarjeta = (canvas.width - (margen * 2) - (separacion * (columnas - 1))) / columnas;
-    const altoTarjeta = 255;
     const logos = {};
     for (const aseguradora of seleccionadas) {
         const datos = await cargarImagen(aseguradora.logo);
@@ -794,49 +799,72 @@ async function generarComparativaCostosPNG() {
         const x = offsetFila + columna * (anchoTarjeta + separacion);
         const y = 365 + fila * (altoTarjeta + 24);
         const esMasEconomica = preciosNumericos[index] === precioMinimo;
+        const esActual = Boolean(aseguradoraActual && aseguradoraActual.indice === aseguradora.index);
+        const detalleOffset = esRenovacion ? 24 : 0;
 
         dibujarRectanguloRedondeado(ctx, x, y, anchoTarjeta, altoTarjeta, 18);
         ctx.fillStyle = "#ffffff";
         ctx.fill();
-        ctx.strokeStyle = esMasEconomica ? "#78be8d" : "#d9e7f5";
-        ctx.lineWidth = esMasEconomica ? 5 : 2;
+        ctx.strokeStyle = esActual ? "#e67e22" : esMasEconomica ? "#78be8d" : "#d9e7f5";
+        ctx.lineWidth = esActual ? 4 : esMasEconomica ? 5 : 2;
         ctx.stroke();
         const colorCintillo = esMasEconomica ? "#2f9e5b" : "#003180";
         dibujarRectanguloRedondeado(ctx, x, y, anchoTarjeta, 38, 18);
         ctx.fillStyle = colorCintillo;
         ctx.fill();
         ctx.fillStyle = "#ffffff";
-        ctx.font = "700 20px Arial";
-        ctx.fillText(aseguradora.nombre.toUpperCase(), x + 24, y + 26);
+        ctx.font = esActual ? "700 20px Arial" : "700 17px Arial";
+        ctx.fillText(
+            esActual ? aseguradora.nombre.toUpperCase() : `SI RENUEVAS CON: ${aseguradora.nombre.toUpperCase()}`,
+            x + 24,
+            y + 26,
+            anchoTarjeta - (esActual ? 190 : 48)
+        );
+        if (esActual) {
+            const actualBadgeX = x + anchoTarjeta - 169;
+            dibujarRectanguloRedondeado(ctx, actualBadgeX, y + 6, 145, 26, 13);
+            ctx.fillStyle = "#f97316";
+            ctx.fill();
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "700 15px Arial";
+            ctx.textAlign = "right";
+            ctx.fillText("PÓLIZA ACTUAL", actualBadgeX + 133, y + 23);
+            ctx.textAlign = "left";
+        }
         dibujarImagenCanvasAjustada(ctx, logos[aseguradora.nombre], x + 24, y + 80, 160, 130);
         ctx.strokeStyle = "#e5edf5";
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(x + 205, y + 58);
-        ctx.lineTo(x + 205, y + 230);
+        ctx.lineTo(x + 205, y + (esRenovacion ? 270 : 230));
         ctx.stroke();
 
         ctx.fillStyle = "#64748b";
         ctx.font = "700 17px Arial";
-        ctx.fillText("COSTO ANUAL", x + 230, y + 78);
+        ctx.fillText("NUEVO COSTO", x + 230, y + 78);
         ctx.fillStyle = esMasEconomica ? "#146c35" : "#15558c";
         ctx.font = "700 32px Arial";
         ctx.fillText(formatoPesos(costosSinFormato[index]), x + 230, y + 119);
+        if (esActual) {
+            ctx.fillStyle = "#c2410c";
+            ctx.font = "700 14px Arial";
+            ctx.fillText(`COSTO ANTERIOR: ${aseguradoraActual.primaAnterior}`, x + 230, y + 146);
+        }
         ctx.fillStyle = "#64748b";
         ctx.font = "400 15px Arial";
-        ctx.fillText("MSI disponibles en pago anual", x + 230, y + 146);
+        ctx.fillText("MSI disponibles en pago anual", x + 230, y + 146 + detalleOffset);
 
         const opcionesPago = formasPago[index] === "-" ? ["Sin opciones adicionales capturadas"] : formasPago[index].split(" / ");
         ctx.font = "700 15px Arial";
-        ctx.fillText("OTRAS OPCIONES", x + 230, y + 173);
+        ctx.fillText("OTRAS OPCIONES", x + 230, y + 173 + detalleOffset);
         ctx.font = "400 15px Arial";
         opcionesPago.slice(0, 2).forEach((opcion, opcionIndex) => {
-            ctx.fillText(opcion, x + 230, y + 196 + (opcionIndex * 20), anchoTarjeta - 254);
+            ctx.fillText(opcion, x + 230, y + 196 + detalleOffset + (opcionIndex * 20), anchoTarjeta - 254);
         });
 
         if (esMasEconomica) {
             const badgeX = x + 205;
-            const badgeY = y + 222;
+            const badgeY = y + 222 + detalleOffset;
             const badgeWidth = anchoTarjeta - 229;
             const badgeHeight = 24;
 
@@ -994,6 +1022,24 @@ function validarFormularioPDF() {
     }
 
     const seleccionadas = obtenerAseguradorasSeleccionadas();
+
+    if (comparisonType?.value === "renovacion") {
+        const checkActual = document.querySelector(".currentInsurer__Check:checked");
+        if (!checkActual) {
+            faltantes.push({
+                nombre: "Aseguradora actual de la renovación",
+                elemento: null
+            });
+        } else {
+            const primaAnterior = document.querySelector(`.previousPremium__Input[data-index="${checkActual.dataset.index}"]`);
+            if (!primaAnterior?.value.trim()) {
+                faltantes.push({
+                    nombre: "Prima anterior de la renovación",
+                    elemento: primaAnterior
+                });
+            }
+        }
+    }
 
     if (seleccionadas.length === 0) {
         faltantes.push({
